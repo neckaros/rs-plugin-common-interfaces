@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.0]
+
+- Add the Redseat server's API types, moved from the server so the server and the Rust client `redseat-api` share them. In `domain`: `library` (`ServerLibrary`, `LibraryType`, `LibraryRole`, `ServerLibrarySettings`, `ServerLibrarySettingsPatch`...), `channel`, `plugin`, `credential`, `deleted`, `watched`, `view_progress`, `media_progress`, `media_rating`, `progress`, `request_processing`, `plugin_convert_queue`, plus `Backup` types in `backup`, `MediaForAdd`, `MediaQuery`, `RsSort`, `SqlOrder` in `media` and `MovieForUpdate` in `movie`.
+- Add the server event types (`ElementAction`, `*WithAction`, `*Message`) and `merge_refresh_ids`.
+- With the `rusqlite` feature: database conversions for `LibraryRole`, `LibraryType`, `ServerLibrarySettings`, `LibraryLimits`, `PluginSettings` and `MediaQuery`.
+- JSON is unchanged: the types keep the server's serialization.
+
 ## [0.44.0]
 
 - Add `Episode.progress_modified` (`progressModified`), like `Movie`: when the requesting user's `progress` last changed, in unix milliseconds. Omitted from JSON when `None`.

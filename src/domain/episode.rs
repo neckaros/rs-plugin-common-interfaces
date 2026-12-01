@@ -198,3 +198,23 @@ mod tests {
         assert_eq!(episode.tmdb, Some(22));
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct EpisodeWithShow {
+    pub name: String,
+    pub episode: Episode,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodeWithAction {
+    pub action: crate::domain::ElementAction,
+    pub episode: Episode,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodesMessage {
+    pub library: String,
+    pub episodes: Vec<EpisodeWithAction>,
+}

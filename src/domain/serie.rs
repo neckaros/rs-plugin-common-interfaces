@@ -359,3 +359,17 @@ mod tests {
         assert_eq!(serie.openlibrary_work_id.as_deref(), Some("olw-123"));
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SerieWithAction {
+    pub action: crate::domain::ElementAction,
+    pub serie: crate::domain::ItemWithRelations<Serie>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SeriesMessage {
+    pub library: String,
+    pub series: Vec<SerieWithAction>,
+}

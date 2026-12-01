@@ -377,3 +377,31 @@ mod credit_tests {
         }
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct PeopleMessage {
+    pub library: String,
+    pub people: Vec<PersonWithAction>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonWithAction {
+    pub action: crate::domain::ElementAction,
+    pub person: Person,
+}
+
+/// A detected face not linked to a person yet.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct UnassignedFace {
+    pub id: String,
+    pub embedding: Vec<f32>,
+    pub media_ref: String,
+    pub bbox: crate::domain::media::FaceBBox,
+    pub confidence: f32,
+    pub pose: Option<(f32, f32, f32)>,
+    pub cluster_id: Option<String>,
+    pub created: i64,
+}

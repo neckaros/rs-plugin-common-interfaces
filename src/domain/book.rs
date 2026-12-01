@@ -239,3 +239,17 @@ mod tests {
         assert!(unread_value.get("watched").is_none());
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct BookWithAction {
+    pub action: crate::domain::ElementAction,
+    pub book: crate::domain::ItemWithRelations<Book>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct BooksMessage {
+    pub library: String,
+    pub books: Vec<BookWithAction>,
+}

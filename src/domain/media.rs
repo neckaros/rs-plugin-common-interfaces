@@ -546,3 +546,292 @@ impl From<RsRequest> for MediaForUpdate {
     }
 }
 
+
+// region:    --- Upload, events and queries
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct MediaForAdd {
+    pub source: Option<String>,
+    pub name: String,
+    pub description: Option<String>,
+
+    #[serde(rename = "type")]
+    pub kind: FileType,
+    pub mimetype: String,
+    pub size: Option<u64>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<Value>,
+
+    pub rating: Option<u8>,
+    pub md5: Option<String>,
+
+    pub width: Option<usize>,
+    pub height: Option<usize>,
+    pub phash: Option<String>,
+    pub thumbhash: Option<String>,
+    pub focal: Option<u64>,
+    pub iso: Option<u64>,
+    pub color_space: Option<String>,
+    pub icc: Option<String>,
+    pub mp: Option<u32>,
+    pub sspeed: Option<String>,
+    pub f_number: Option<f64>,
+    pub orientation: Option<usize>,
+
+    pub duration: Option<usize>,
+    pub acodecs: Option<Vec<String>>,
+    pub achan: Option<Vec<usize>>,
+    pub vcodecs: Option<Vec<String>>,
+    pub fps: Option<f64>,
+    pub bitrate: Option<u64>,
+
+    pub long: Option<f64>,
+    pub lat: Option<f64>,
+    pub model: Option<String>,
+
+    pub pages: Option<usize>,
+
+    pub progress: Option<usize>,
+    pub tags: Option<Vec<String>>,
+    pub series: Option<Vec<FileEpisode>>,
+    pub people: Option<Vec<String>>,
+    pub thumb: Option<String>,
+    pub thumbv: Option<usize>,
+    pub thumbsize: Option<usize>,
+    pub iv: Option<String>,
+    pub origin: Option<RsLink>,
+    pub movie: Option<String>,
+    pub book: Option<String>,
+    pub lang: Option<String>,
+    pub uploader: Option<String>,
+    pub uploadkey: Option<String>,
+
+    pub original_hash: Option<String>,
+    pub original_id: Option<String>,
+
+    pub created: Option<i64>,
+}
+
+impl From<Media> for MediaForAdd {
+    fn from(value: Media) -> Self {
+        MediaForAdd {
+            name: value.name,
+            description: value.description,
+            people: None,
+            tags: None,
+            long: value.long,
+            lat: value.lat,
+            created: value.created,
+            origin: value.origin,
+            series: None,
+            original_hash: value.md5,
+            original_id: Some(value.original_id.unwrap_or(value.id)),
+            book: None,
+            ..Default::default()
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaWithAction {
+    pub action: crate::domain::ElementAction,
+    pub media: crate::domain::ItemWithRelations<Media>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MediasMessage {
+    pub library: String,
+    pub medias: Vec<MediaWithAction>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadProgressMessage {
+    pub library: String,
+    pub progress: crate::domain::progress::RsProgress,
+    pub remaining_secondes: Option<u64>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertProgress {
+    pub id: String,
+    pub filename: String,
+    pub converted_id: Option<String>,
+    pub done: bool,
+    pub percent: f64,
+    pub status: crate::video::RsVideoTranscodeStatus,
+    pub remaining_secondes: Option<u64>,
+    pub request: Option<crate::video::VideoConvertRequest>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertMessage {
+    pub library: String,
+    pub progress: ConvertProgress,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoMergeItem {
+    pub media_id: String,
+    pub request: crate::video::VideoConvertRequest,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoMergeRequest {
+    pub id: String,
+    pub items: Vec<VideoMergeItem>,
+}
+
+/// Sort direction of a list.
+#[derive(
+    Debug, Serialize, Deserialize, Clone, PartialEq, strum_macros::Display, EnumString, Default,
+)]
+#[strum(serialize_all = "UPPERCASE")]
+#[serde(rename_all = "UPPERCASE")]
+pub enum SqlOrder {
+    ASC,
+    #[default]
+    DESC,
+}
+
+#[derive(
+    Debug, Serialize, Deserialize, Clone, PartialEq, strum_macros::Display, EnumString, Default,
+)]
+#[strum(serialize_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
+pub enum RsSort {
+    #[default]
+    Modified,
+    Added,
+    Created,
+    Rating,
+    Name,
+    Size,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RsSortOrder {
+    pub order: SqlOrder,
+    pub sort: RsSort,
+}
+
+/// Filter of a media list.
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaQuery {
+    #[serde(default)]
+    pub sort: RsSort,
+    #[serde(default)]
+    pub order: SqlOrder,
+
+    pub added_before: Option<i64>,
+    pub added_after: Option<i64>,
+
+    pub created_before: Option<i64>,
+    pub created_after: Option<i64>,
+
+    pub modified_before: Option<i64>,
+    pub modified_after: Option<i64>,
+
+    pub before: Option<i64>,
+    pub after: Option<i64>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub tags_confidence: Option<u16>,
+    #[serde(default)]
+    pub people: Vec<String>,
+    #[serde(default)]
+    pub series: Vec<String>,
+    pub movie: Option<String>,
+    pub book: Option<String>,
+    pub limit: Option<usize>,
+    #[serde(default)]
+    pub types: Vec<FileType>,
+
+    pub text: Option<String>,
+
+    pub long: Option<f64>,
+    pub lat: Option<f64>,
+    pub distance: Option<f64>,
+    #[serde(default)]
+    pub gps_square: Vec<f64>,
+
+    pub min_duration: Option<u64>,
+    pub max_duration: Option<u64>,
+
+    pub min_rating: Option<f32>,
+    pub max_rating: Option<f32>,
+
+    pub min_size: Option<u64>,
+    pub max_size: Option<u64>,
+
+    pub vcodec: Option<String>,
+
+    pub uploadkey: Option<String>,
+
+    pub page_key: Option<String>,
+
+    /// For legacy if user put serialized query in filter field
+    pub filter: Option<String>,
+}
+
+impl MediaQuery {
+    pub fn new_empty() -> MediaQuery {
+        MediaQuery {
+            tags: vec![],
+            ..Default::default()
+        }
+    }
+    pub fn from_after(after: i64) -> MediaQuery {
+        MediaQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaFileQuery {
+    #[serde(default)]
+    pub unsupported_mime: Vec<String>,
+
+    pub page: Option<u32>,
+
+    #[serde(default)]
+    pub raw: bool,
+}
+
+#[cfg(test)]
+mod upload_tests {
+    use super::*;
+
+    #[test]
+    fn convert_progress_serializes_upload_eta_field_name() {
+        let progress = ConvertProgress {
+            id: "convert-1".to_string(),
+            filename: "video.mp4".to_string(),
+            converted_id: None,
+            done: false,
+            percent: 0.5,
+            status: crate::video::RsVideoTranscodeStatus::Processing,
+            remaining_secondes: Some(42),
+            request: None,
+        };
+
+        let json = serde_json::to_string(&progress).unwrap();
+        assert!(json.contains("remainingSecondes"));
+        assert!(!json.contains("estimatedRemainingSeconds"));
+    }
+}
+
+// endregion: --- Upload, events and queries

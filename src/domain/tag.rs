@@ -57,3 +57,17 @@ impl Tag {
         format!("{}{}/", self.path, self.name)
     }
 }
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TagMessage {
+    pub library: String,
+    pub tags: Vec<TagWithAction>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct TagWithAction {
+    pub action: crate::domain::ElementAction,
+    pub tag: Tag,
+}

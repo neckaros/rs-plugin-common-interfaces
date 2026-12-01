@@ -304,7 +304,10 @@ mod tests {
 
     use serde_json::{json, Value};
 
-    use super::{LibraryType, ServerLibrarySettings, ServerLibrarySettingsPatch, UserMapping};
+    use super::{
+        LibraryRole, LibraryType, ServerLibrary, ServerLibraryForRead, ServerLibrarySettings,
+        ServerLibrarySettingsPatch, UserMapping,
+    };
 
     fn patch(value: Value) -> ServerLibrarySettingsPatch {
         serde_json::from_value(value).unwrap()
@@ -436,6 +439,28 @@ mod tests {
     }
 
     #[test]
+    fn library_for_read_keeps_the_hidden_flag() {
+        let library = ServerLibrary {
+            id: "lib".into(),
+            source: "PathProvider".into(),
+            password: Some("secret".into()),
+            hidden: true,
+            ..Default::default()
+        };
+        let read = ServerLibraryForRead::from(library.clone());
+        assert!(read.hidden);
+        assert!(read.password_protected);
+        assert_eq!(read.roles, None);
+
+        let with_roles = ServerLibraryForRead::with_roles(library, &[LibraryRole::Read]);
+        assert!(with_roles.hidden);
+        assert_eq!(with_roles.roles, Some(vec![LibraryRole::Read]));
+
+        let visible = ServerLibraryForRead::from(ServerLibrary::default());
+        assert!(!visible.hidden);
+    }
+
+    #[test]
     fn library_type_books_serde_roundtrip() {
         let parsed: LibraryType = serde_json::from_str("\"books\"").unwrap();
         assert_eq!(parsed, LibraryType::Books);
@@ -490,8 +515,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             settings: Some(lib.settings),
             roles: None,
             password_protected: lib.password.is_some(),
-
-            ..Default::default()
+            hidden: lib.hidden,
         }
     }
 }

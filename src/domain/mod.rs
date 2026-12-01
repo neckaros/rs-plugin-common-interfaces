@@ -8,6 +8,7 @@ pub mod channel;
 pub mod credential;
 pub mod deleted;
 pub mod element_type;
+pub mod embedding;
 pub mod episode;
 pub mod external_images;
 pub mod library;

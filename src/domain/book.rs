@@ -253,3 +253,49 @@ pub struct BooksMessage {
     pub library: String,
     pub books: Vec<BookWithAction>,
 }
+
+/// Sort of a book list.
+#[derive(
+    Debug,
+    Serialize,
+    Deserialize,
+    Clone,
+    PartialEq,
+    strum_macros::Display,
+    strum_macros::EnumString,
+    Default,
+)]
+#[strum(serialize_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
+pub enum RsBookSort {
+    #[default]
+    Modified,
+    Added,
+    Name,
+    Year,
+    Volume,
+    Chapter,
+}
+
+/// Filter of a book list (`GET /libraries/:id/books`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BookQuery {
+    pub person: Option<String>,
+    pub role: Option<crate::domain::person::PersonType>,
+    /// Only books modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+    pub name: Option<String>,
+    pub serie_ref: Option<String>,
+    pub isbn13: Option<String>,
+    pub openlibrary_edition_id: Option<String>,
+    pub openlibrary_work_id: Option<String>,
+    pub google_books_volume_id: Option<String>,
+    pub asin: Option<String>,
+    #[serde(default)]
+    pub sort: RsBookSort,
+    #[serde(default)]
+    pub order: crate::domain::media::SqlOrder,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}

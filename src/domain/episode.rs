@@ -218,3 +218,43 @@ pub struct EpisodesMessage {
     pub library: String,
     pub episodes: Vec<EpisodeWithAction>,
 }
+
+/// Filter of an episode list (`GET /libraries/:id/episodes`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodeQuery {
+    pub serie_ref: Option<String>,
+    pub season: Option<u32>,
+
+    #[serde(default)]
+    pub not_seasons: Vec<u32>,
+
+    /// Only episodes modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+
+    pub aired_before: Option<i64>,
+    pub aired_after: Option<i64>,
+
+    #[serde(default)]
+    pub sorts: Vec<crate::domain::media::RsSortOrder>,
+
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl EpisodeQuery {
+    pub fn new_empty() -> EpisodeQuery {
+        EpisodeQuery::default()
+    }
+    pub fn from_after(after: i64) -> EpisodeQuery {
+        EpisodeQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+
+    /// The page size, 200 when unset.
+    pub fn limit_or_default(&self) -> u32 {
+        self.limit.unwrap_or(200)
+    }
+}

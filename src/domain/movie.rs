@@ -450,3 +450,49 @@ mod update_tests {
 }
 
 // endregion: --- Update and events
+
+/// Sort of a movie list. Any other value is kept as `Custom`.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Display, EnumString, Default)]
+#[strum(serialize_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
+#[serde(untagged)]
+pub enum RsMovieSort {
+    Modified,
+    Added,
+    Created,
+    #[default]
+    Name,
+    Digitalairdate,
+    #[strum(default)]
+    Custom(String),
+}
+
+/// Filter of a movie list (`GET /libraries/:id/movies`). Its fields keep their snake_case names in JSON.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+pub struct MovieQuery {
+    pub person: Option<String>,
+    pub role: Option<crate::domain::person::PersonType>,
+    /// Only movies modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+    pub in_digital: Option<bool>,
+
+    pub watched: Option<bool>,
+
+    #[serde(default)]
+    pub sort: RsMovieSort,
+    pub order: Option<crate::domain::media::SqlOrder>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl MovieQuery {
+    pub fn new_empty() -> MovieQuery {
+        MovieQuery::default()
+    }
+    pub fn from_after(after: i64) -> MovieQuery {
+        MovieQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+}

@@ -13,3 +13,11 @@ pub struct RsMediaRating {
     pub rating: f64,
     pub modified: i64,
 }
+
+/// Payload of the `media_rating` event.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediasRatingMessage {
+    pub library: String,
+    pub rating: RsMediaRating,
+}

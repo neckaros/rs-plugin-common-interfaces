@@ -373,3 +373,33 @@ pub struct SeriesMessage {
     pub library: String,
     pub series: Vec<SerieWithAction>,
 }
+
+/// Filter of a series list (`GET /libraries/:id/series`). Its fields keep their snake_case names in JSON.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+pub struct SerieQuery {
+    pub person: Option<String>,
+    pub role: Option<crate::domain::person::PersonType>,
+    /// Only series modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+
+    pub name: Option<String>,
+
+    #[serde(default)]
+    pub sort: crate::domain::media::RsSort,
+    #[serde(default)]
+    pub order: crate::domain::media::SqlOrder,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl SerieQuery {
+    pub fn new_empty() -> SerieQuery {
+        SerieQuery::default()
+    }
+    pub fn from_after(after: i64) -> SerieQuery {
+        SerieQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+}

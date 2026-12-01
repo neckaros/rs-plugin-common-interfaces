@@ -71,3 +71,49 @@ pub struct TagWithAction {
     pub action: crate::domain::ElementAction,
     pub tag: Tag,
 }
+
+/// Filter of a tag list (`GET /libraries/:id/tags`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagQuery {
+    pub name: Option<String>,
+    pub parent: Option<String>,
+    pub path: Option<String>,
+    /// Only tags modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl TagQuery {
+    pub fn new_empty() -> TagQuery {
+        TagQuery::default()
+    }
+    pub fn new_with_path(path: String) -> TagQuery {
+        TagQuery {
+            path: Some(path),
+            ..Default::default()
+        }
+    }
+    pub fn from_after(after: i64) -> TagQuery {
+        TagQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+
+    pub fn new_with_name(name: &str) -> TagQuery {
+        TagQuery {
+            name: Some(name.to_string()),
+            ..Default::default()
+        }
+    }
+
+    pub fn new_with_name_and_parent(name: &str, parent: Option<String>) -> TagQuery {
+        TagQuery {
+            name: Some(name.to_string()),
+            parent,
+            ..Default::default()
+        }
+    }
+}

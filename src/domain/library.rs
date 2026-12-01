@@ -451,3 +451,74 @@ mod tests {
         assert_eq!(LibraryType::Books.to_string(), "books");
     }
 }
+
+/// A library as a user sees it: what `GET /libraries` returns, and the `library` event
+/// carries. Without the credentials and the password.
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct ServerLibraryForRead {
+    pub id: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: LibraryType,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crypt: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settings: Option<ServerLibrarySettings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roles: Option<Vec<LibraryRole>>,
+    #[serde(default)]
+    #[serde(rename = "passwordProtected")]
+    pub password_protected: bool,
+
+    #[serde(default)]
+    pub hidden: bool,
+}
+
+impl From<ServerLibrary> for ServerLibraryForRead {
+    fn from(lib: ServerLibrary) -> Self {
+        ServerLibraryForRead {
+            id: lib.id,
+            name: lib.name,
+            source: Some(lib.source),
+            root: lib.root,
+            kind: lib.kind,
+            crypt: lib.crypt,
+            settings: Some(lib.settings),
+            roles: None,
+            password_protected: lib.password.is_some(),
+
+            ..Default::default()
+        }
+    }
+}
+
+impl ServerLibraryForRead {
+    /// The library as seen by a user with these roles.
+    pub fn with_roles(lib: ServerLibrary, roles: &[LibraryRole]) -> Self {
+        ServerLibraryForRead {
+            roles: Some(roles.to_vec()),
+            ..ServerLibraryForRead::from(lib)
+        }
+    }
+
+    pub fn is_virtual(&self) -> bool {
+        self.source.as_deref() == Some("virtual")
+    }
+
+    /// Whether its files are encrypted.
+    pub fn is_crypted(&self) -> bool {
+        self.crypt == Some(true)
+    }
+}
+
+/// Payload of the `library` event, as a user sees it.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LibrarySocketMessage {
+    pub action: ElementAction,
+    pub library: ServerLibraryForRead,
+}

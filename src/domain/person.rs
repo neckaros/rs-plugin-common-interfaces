@@ -405,3 +405,31 @@ pub struct UnassignedFace {
     pub cluster_id: Option<String>,
     pub created: i64,
 }
+
+/// Filter of a people list (`GET /libraries/:id/people`). Its fields keep their snake_case names in JSON.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+pub struct PeopleQuery {
+    /// Only people modified strictly after this time, in unix milliseconds.
+    pub after: Option<i64>,
+    pub name: Option<String>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+impl PeopleQuery {
+    pub fn new_empty() -> PeopleQuery {
+        PeopleQuery::default()
+    }
+    pub fn from_after(after: i64) -> PeopleQuery {
+        PeopleQuery {
+            after: Some(after),
+            ..Default::default()
+        }
+    }
+    pub fn from_name(name: &str) -> PeopleQuery {
+        PeopleQuery {
+            name: Some(name.to_owned()),
+            ..Default::default()
+        }
+    }
+}

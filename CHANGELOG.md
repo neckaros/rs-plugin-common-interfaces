@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.0]
+
+- Add the list queries of the Redseat server, moved from the server so the Rust client `redseat-api` can sync a library with `after`: `TagQuery`, `PeopleQuery`, `SerieQuery`, `MovieQuery` (with `RsMovieSort`), `EpisodeQuery`, `BookQuery` (with `RsBookSort`) and `DeletedQuery`. `after` keeps only items modified strictly after it, in unix milliseconds.
+- Add `ServerLibraryForRead`, the library as a user sees it (`GET /libraries`), with `ServerLibraryForRead::with_roles` and `is_crypted`, and `LibrarySocketMessage`, the payload of the `library` event.
+- Add the payloads of the `media_progress`, `media_rating` and `embedding_progress` events: `MediasProgressMessage`, `MediasRatingMessage`, and `EmbeddingProgressMessage` with `EmbeddingPassState` in the new `domain::embedding` module.
+- JSON is unchanged: the types keep the server's serialization, checked by `tests/api_types_json.rs`.
+
 ## [0.45.0]
 
 - Add the Redseat server's API types, moved from the server so the server and the Rust client `redseat-api` share them. In `domain`: `library` (`ServerLibrary`, `LibraryType`, `LibraryRole`, `ServerLibrarySettings`, `ServerLibrarySettingsPatch`...), `channel`, `plugin`, `credential`, `deleted`, `watched`, `view_progress`, `media_progress`, `media_rating`, `progress`, `request_processing`, `plugin_convert_queue`, plus `Backup` types in `backup`, `MediaForAdd`, `MediaQuery`, `RsSort`, `SqlOrder` in `media` and `MovieForUpdate` in `movie`.

@@ -255,6 +255,77 @@ pub struct RsLookupMetadataResultWrapper {
     pub match_type: Option<RsLookupMatchType>,
 }
 
+/// The metadata results of one source (a lookup plugin): an item of the answer of a
+/// metadata search (`GET /libraries/:id/movies/search`, and the same for series, books
+/// and people), and the payload of each `results` event of its stream
+/// (`.../searchstream`), where each source's results come as they arrive.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultGroup {
+    pub source_id: String,
+    pub source_name: String,
+    #[serde(flatten)]
+    pub data: RsLookupMetadataResults,
+}
+
+/// The files one source (a lookup plugin) found for a movie, an episode or a book: the
+/// payload of each `results` event of a file search stream
+/// (`GET /libraries/:id/movies/:id/searchstream`...).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SseLookupSearchEvent {
+    pub source_id: String,
+    pub source_name: String,
+    /// Every request of `downloads`, one by one: what older clients read.
+    pub results: Vec<SseLookupSearchResult>,
+    /// The downloads found, each with its requests. Empty from a server that sends
+    /// only `results`.
+    #[serde(default)]
+    pub downloads: Vec<RsGroupDownload>,
+    /// Send it back, with this source alone, for the source's next results.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_page_key: Option<String>,
+}
+
+impl SseLookupSearchEvent {
+    /// The event of one source's `downloads`, with their requests repeated in
+    /// `results`.
+    pub fn new(
+        source_id: String,
+        source_name: String,
+        downloads: Vec<RsGroupDownload>,
+        next_page_key: Option<String>,
+    ) -> Self {
+        let results = downloads
+            .iter()
+            .flat_map(|download| {
+                download
+                    .requests
+                    .iter()
+                    .map(|request| SseLookupSearchResult {
+                        request: request.clone(),
+                        match_type: download.match_type.clone(),
+                    })
+            })
+            .collect();
+        SseLookupSearchEvent {
+            source_id,
+            source_name,
+            results,
+            downloads,
+            next_page_key,
+        }
+    }
+}
+
+/// One request of a file search, with how its download matched the search.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SseLookupSearchResult {
+    pub request: RsRequest,
+    pub match_type: Option<RsLookupMatchType>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RsLookupWrapper {

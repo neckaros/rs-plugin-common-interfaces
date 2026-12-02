@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.48.0]
+
+- Add the payloads of the Redseat server's search streams (the `results` events of the `.../searchstream` routes) to `lookup`, so the Rust client `redseat-api` can read them: `SearchResultGroup` (the metadata one source found: movies, series, books, people) and `SseLookupSearchEvent` with `SseLookupSearchResult` (the files one source found for a movie, an episode or a book).
+- The server's own structs borrow their data; these are owned, so they also deserialize. `SseLookupSearchEvent::new` builds an event from a source's downloads, repeating their requests in `results` as the server does.
+- JSON is unchanged: the types give the JSON of the server's structs, checked by `tests/api_types_json.rs`.
+
 ## [0.47.0]
 
 - Add the types of calls the Redseat apps make, moved from the Redseat server so the Rust client `redseat-api` can make them: `TagForAdd` (create a tag), `PersonForAdd` and `PersonForUpdate` (create and change a person), `SerieForUpdate` (change a series), `ChannelQuery` (the filter of a channel list), and in the new `domain::image` module `ImageSize` and `ImageRequestOptions` (the query of an image request).

@@ -1,5 +1,5 @@
-//! The server API types moved here in 0.46.0 and 0.47.0 keep the JSON the server
-//! always used.
+//! The server API types moved here since 0.46.0 keep the JSON the server always
+//! used.
 
 use rs_plugin_common_interfaces::domain::{
     book::{BookQuery, RsBookSort},
@@ -21,6 +21,14 @@ use rs_plugin_common_interfaces::domain::{
     tag::{TagForAdd, TagQuery},
     ElementAction,
 };
+use rs_plugin_common_interfaces::domain::{
+    media::MediaItemReference, movie::Movie, person::Person, Relations,
+};
+use rs_plugin_common_interfaces::lookup::{
+    RsLookupMatchType, RsLookupMetadataResult, RsLookupMetadataResultWrapper,
+    RsLookupMetadataResults, SearchResultGroup, SseLookupSearchEvent,
+};
+use rs_plugin_common_interfaces::request::{RsGroupDownload, RsRequest};
 use rs_plugin_common_interfaces::ElementType;
 use serde_json::{json, Value};
 
@@ -445,4 +453,228 @@ fn image_request_options_json() {
         serde_json::from_value::<ImageRequestOptions>(json!({})).unwrap(),
         ImageRequestOptions::default()
     );
+}
+
+/// The payload structs of the server's search streams, as the server has them
+/// (`src/routes/mod.rs`): they borrow their data. The shared types are owned and must
+/// give the same JSON.
+mod server {
+    use rs_plugin_common_interfaces::lookup::{RsLookupMatchType, RsLookupMetadataResults};
+    use rs_plugin_common_interfaces::request::{RsGroupDownload, RsRequest};
+    use serde::Serialize;
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct SseSearchEvent<'a> {
+        pub source_id: &'a str,
+        pub source_name: &'a str,
+        #[serde(flatten)]
+        pub data: &'a RsLookupMetadataResults,
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct SseLookupSearchEvent<'a> {
+        pub source_id: &'a str,
+        pub source_name: &'a str,
+        pub results: &'a [SseLookupSearchResult<'a>],
+        pub downloads: &'a [RsGroupDownload],
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub next_page_key: Option<&'a str>,
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct SseLookupSearchResult<'a> {
+        pub request: &'a RsRequest,
+        pub match_type: Option<RsLookupMatchType>,
+    }
+
+    impl<'a> SseLookupSearchResult<'a> {
+        pub fn from_groups(groups: &'a [RsGroupDownload]) -> Vec<Self> {
+            groups
+                .iter()
+                .flat_map(|download| {
+                    download
+                        .requests
+                        .iter()
+                        .map(|request| SseLookupSearchResult {
+                            request,
+                            match_type: download.match_type.clone(),
+                        })
+                })
+                .collect()
+        }
+    }
+}
+
+#[test]
+fn search_result_group_json() {
+    let data = RsLookupMetadataResults {
+        results: vec![
+            RsLookupMetadataResultWrapper {
+                metadata: RsLookupMetadataResult::Movie(Movie {
+                    id: "tmdb:348".into(),
+                    name: "Alien".into(),
+                    year: Some(1979),
+                    ..Default::default()
+                }),
+                relations: Some(Relations {
+                    tags: Some(vec![MediaItemReference {
+                        id: "t1".into(),
+                        conf: None,
+                    }]),
+                    ..Default::default()
+                }),
+                match_type: Some(RsLookupMatchType::ExactText),
+            },
+            RsLookupMetadataResultWrapper {
+                metadata: RsLookupMetadataResult::Person(Person {
+                    id: "tmdb:10205".into(),
+                    name: "Sigourney Weaver".into(),
+                    kind: Some(PersonType::Actor),
+                    ..Default::default()
+                }),
+                relations: None,
+                match_type: None,
+            },
+        ],
+        next_page_key: Some("2".into()),
+    };
+    let from_server = serde_json::to_string(&server::SseSearchEvent {
+        source_id: "plugin-1",
+        source_name: "TMDB",
+        data: &data,
+    })
+    .unwrap();
+
+    let group = SearchResultGroup {
+        source_id: "plugin-1".into(),
+        source_name: "TMDB".into(),
+        data,
+    };
+    assert_eq!(serde_json::to_string(&group).unwrap(), from_server);
+    assert_eq!(
+        serde_json::from_str::<SearchResultGroup>(&from_server).unwrap(),
+        group
+    );
+
+    // An event as a client receives it.
+    let group: SearchResultGroup = serde_json::from_value(json!({
+        "sourceId": "plugin-2", "sourceName": "Open Library",
+        "results": [
+            {"metadata": {"book": {"id": "isbn13:9780441172719", "name": "Dune", "year": 1965,
+                "modified": 0, "added": 0}},
+             "relations": {"peopleDetails": [{"id": "p1", "name": "Frank Herbert",
+                "modified": 0, "added": 0, "posterv": 0, "generated": false,
+                "roles": ["Author"]}]},
+             "matchType": "exactId"},
+            {"metadata": {"serie": {"id": "s1", "name": "Dark", "modified": 0, "added": 0,
+                "posterv": 0, "backgroundv": 0, "cardv": 0}}}
+        ]
+    }))
+    .unwrap();
+    assert_eq!(group.source_name, "Open Library");
+    assert_eq!(group.data.next_page_key, None);
+    let RsLookupMetadataResult::Book(book) = &group.data.results[0].metadata else {
+        panic!("not a book");
+    };
+    assert_eq!(book.name, "Dune");
+    assert_eq!(
+        group.data.results[0].match_type,
+        Some(RsLookupMatchType::ExactId)
+    );
+    let relations = group.data.results[0].relations.as_ref().unwrap();
+    assert_eq!(
+        relations.people_details.as_ref().unwrap()[0].person.name,
+        "Frank Herbert"
+    );
+    assert!(matches!(
+        group.data.results[1].metadata,
+        RsLookupMetadataResult::Serie(_)
+    ));
+    // Without a next page, the key is left out.
+    assert!(to_json(&group).get("nextPageKey").is_none());
+}
+
+#[test]
+fn sse_lookup_search_event_json() {
+    let request = |url: &str| RsRequest {
+        url: url.into(),
+        movie: Some("m1".into()),
+        ..Default::default()
+    };
+    let downloads = vec![
+        RsGroupDownload {
+            group: true,
+            group_filename: Some("Alien (1979)".into()),
+            requests: vec![
+                request("https://e.com/alien.cd1.mkv"),
+                request("https://e.com/alien.cd2.mkv"),
+            ],
+            match_type: Some(RsLookupMatchType::ExactId),
+            ..Default::default()
+        },
+        RsGroupDownload {
+            requests: vec![request("https://e.com/alien.mkv")],
+            ..Default::default()
+        },
+    ];
+    for next_page_key in [Some("cursor-2"), None] {
+        let results = server::SseLookupSearchResult::from_groups(&downloads);
+        let from_server = serde_json::to_string(&server::SseLookupSearchEvent {
+            source_id: "plugin-1",
+            source_name: "Indexer",
+            results: &results,
+            downloads: &downloads,
+            next_page_key,
+        })
+        .unwrap();
+
+        let event = SseLookupSearchEvent::new(
+            "plugin-1".into(),
+            "Indexer".into(),
+            downloads.clone(),
+            next_page_key.map(str::to_owned),
+        );
+        assert_eq!(serde_json::to_string(&event).unwrap(), from_server);
+        assert_eq!(
+            serde_json::from_str::<SseLookupSearchEvent>(&from_server).unwrap(),
+            event
+        );
+    }
+
+    let event = SseLookupSearchEvent::new("plugin-1".into(), "Indexer".into(), downloads, None);
+    let wire = to_json(&event);
+    assert_eq!(wire["sourceId"], "plugin-1");
+    assert_eq!(wire["sourceName"], "Indexer");
+    // Each request of each download, with the download's match type.
+    let urls: Vec<&str> = event
+        .results
+        .iter()
+        .map(|result| result.request.url.as_str())
+        .collect();
+    assert_eq!(
+        urls,
+        [
+            "https://e.com/alien.cd1.mkv",
+            "https://e.com/alien.cd2.mkv",
+            "https://e.com/alien.mkv"
+        ]
+    );
+    assert_eq!(wire["results"][1]["matchType"], "exactId");
+    assert_eq!(wire["results"][2]["matchType"], Value::Null);
+    assert_eq!(wire["downloads"][0]["group"], true);
+    assert_eq!(wire["downloads"][0]["requests"][1]["movie"], "m1");
+    assert!(wire.get("nextPageKey").is_none());
+
+    // A server that sends only `results`.
+    let event: SseLookupSearchEvent = serde_json::from_value(json!({
+        "sourceId": "plugin-1", "sourceName": "Indexer",
+        "results": [{"request": {"url": "https://e.com/alien.mkv"}}]
+    }))
+    .unwrap();
+    assert_eq!(event.results[0].request.url, "https://e.com/alien.mkv");
+    assert_eq!(event.results[0].match_type, None);
+    assert!(event.downloads.is_empty());
 }

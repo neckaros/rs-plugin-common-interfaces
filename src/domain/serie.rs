@@ -403,3 +403,44 @@ impl SerieQuery {
         }
     }
 }
+
+/// Changes to a series (`PATCH /libraries/:id/series/:id`). Only the set fields change.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SerieForUpdate {
+    pub add_tags: Option<Vec<crate::domain::media::MediaItemReference>>,
+    pub remove_tags: Option<Vec<String>>,
+    pub name: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    pub status: Option<SerieStatus>,
+    pub alt: Option<Vec<String>>,
+    pub add_alts: Option<Vec<String>>,
+    pub remove_alts: Option<Vec<String>>,
+
+    pub params: Option<Value>,
+    pub imdb: Option<String>,
+    pub slug: Option<String>,
+    pub tmdb: Option<u64>,
+    pub trakt: Option<u64>,
+    pub tvdb: Option<u64>,
+    pub otherids: Option<String>,
+    pub openlibrary_work_id: Option<String>,
+    pub anilist_manga_id: Option<u64>,
+    pub mangadex_manga_uuid: Option<String>,
+    pub myanimelist_manga_id: Option<u64>,
+
+    pub imdb_rating: Option<f32>,
+    pub imdb_votes: Option<u64>,
+    pub trakt_rating: Option<f32>,
+    pub trakt_votes: Option<u64>,
+
+    pub trailer: Option<String>,
+
+    pub year: Option<u16>,
+    pub max_created: Option<i64>,
+
+    pub lang: Option<String>,
+    pub original: Option<String>,
+    pub overview: Option<String>,
+}

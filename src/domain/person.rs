@@ -433,3 +433,66 @@ impl PeopleQuery {
         }
     }
 }
+
+/// A person to create (`POST /libraries/:id/people`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct PersonForAdd {
+    pub name: String,
+    pub socials: Option<Vec<RsLink>>,
+    #[serde(rename = "type")]
+    pub kind: Option<PersonType>,
+    pub alt: Option<Vec<String>>,
+    pub portrait: Option<String>,
+    pub params: Option<Value>,
+    pub birthday: Option<i64>,
+    #[serde(default)]
+    pub generated: bool,
+
+    pub imdb: Option<String>,
+    pub slug: Option<String>,
+    pub tmdb: Option<u64>,
+    pub trakt: Option<u64>,
+
+    pub death: Option<i64>,
+    pub gender: Option<Gender>,
+    pub country: Option<String>,
+    pub bio: Option<String>,
+    pub otherids: Option<OtherIds>,
+}
+
+/// Changes to a person (`PATCH /libraries/:id/people/:id`). Only the set fields change.
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonForUpdate {
+    pub name: Option<String>,
+    pub socials: Option<Vec<RsLink>>,
+
+    #[serde(rename = "type")]
+    pub kind: Option<PersonType>,
+
+    pub alt: Option<Vec<String>>,
+    pub add_alts: Option<Vec<String>>,
+    pub remove_alts: Option<Vec<String>>,
+
+    pub add_social_url: Option<String>,
+    pub add_socials: Option<Vec<RsLink>>,
+    pub remove_socials: Option<Vec<RsLink>>,
+
+    pub portrait: Option<String>,
+    pub params: Option<Value>,
+    pub birthday: Option<i64>,
+    pub generated: Option<bool>,
+
+    pub imdb: Option<String>,
+    pub slug: Option<String>,
+    pub tmdb: Option<u64>,
+    pub trakt: Option<u64>,
+
+    pub death: Option<i64>,
+    pub gender: Option<Gender>,
+    pub country: Option<String>,
+    pub bio: Option<String>,
+    pub otherids: Option<OtherIds>,
+    pub add_otherids: Option<Vec<String>>,
+    pub remove_otherids: Option<Vec<String>>,
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.47.0]
+
+- Add the types of calls the Redseat apps make, moved from the Redseat server so the Rust client `redseat-api` can make them: `TagForAdd` (create a tag), `PersonForAdd` and `PersonForUpdate` (create and change a person), `SerieForUpdate` (change a series), `ChannelQuery` (the filter of a channel list), and in the new `domain::image` module `ImageSize` and `ImageRequestOptions` (the query of an image request).
+- `ChannelQuery` now also serializes, and the fields of `ImageRequestOptions` are public: clients build them.
+- JSON is unchanged: the types keep the server's serialization, checked by `tests/api_types_json.rs`.
+
 ## [0.46.0]
 
 - Add the list queries of the Redseat server, moved from the server so the Rust client `redseat-api` can sync a library with `after`: `TagQuery`, `PeopleQuery`, `SerieQuery`, `MovieQuery` (with `RsMovieSort`), `EpisodeQuery`, `BookQuery` (with `RsBookSort`) and `DeletedQuery`. `after` keeps only items modified strictly after it, in unix milliseconds.

@@ -11,6 +11,7 @@ pub mod element_type;
 pub mod embedding;
 pub mod episode;
 pub mod external_images;
+pub mod image;
 pub mod library;
 pub mod media;
 pub mod media_progress;

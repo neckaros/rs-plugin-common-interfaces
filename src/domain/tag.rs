@@ -117,3 +117,22 @@ impl TagQuery {
         }
     }
 }
+
+/// A tag to create (`POST /libraries/:id/tags`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TagForAdd {
+    pub name: String,
+    pub parent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    pub alt: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thumb: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<Value>,
+    #[serde(default)]
+    pub generated: bool,
+    pub otherids: Option<OtherIds>,
+}

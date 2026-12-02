@@ -109,3 +109,15 @@ pub struct M3uImportResult {
     pub groups_created: usize,
     pub total_parsed: usize,
 }
+
+/// Filter of a channel list (`GET /libraries/:id/channels`). `tag` keeps the channels
+/// of a tag (it is also read as `groupTag`); page with `limit` and `offset`.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelQuery {
+    #[serde(alias = "groupTag")]
+    pub tag: Option<String>,
+    pub name: Option<String>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}

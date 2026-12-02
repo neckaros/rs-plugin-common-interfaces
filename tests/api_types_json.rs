@@ -1,10 +1,14 @@
-//! The server API types moved here in 0.46.0 keep the JSON the server always used.
+//! The server API types moved here in 0.46.0 and 0.47.0 keep the JSON the server
+//! always used.
 
 use rs_plugin_common_interfaces::domain::{
     book::{BookQuery, RsBookSort},
+    channel::ChannelQuery,
     deleted::DeletedQuery,
     embedding::{EmbeddingPassState, EmbeddingProgressMessage},
     episode::EpisodeQuery,
+    external_images::ImageType,
+    image::{ImageRequestOptions, ImageSize},
     library::{
         LibraryRole, LibrarySocketMessage, LibraryType, ServerLibrary, ServerLibraryForRead,
     },
@@ -12,9 +16,9 @@ use rs_plugin_common_interfaces::domain::{
     media_progress::{MediasProgressMessage, RsMediaProgress},
     media_rating::{MediasRatingMessage, RsMediaRating},
     movie::{MovieQuery, RsMovieSort},
-    person::{PeopleQuery, PersonType},
-    serie::SerieQuery,
-    tag::TagQuery,
+    person::{PeopleQuery, PersonForAdd, PersonForUpdate, PersonType},
+    serie::{SerieForUpdate, SerieQuery, SerieStatus},
+    tag::{TagForAdd, TagQuery},
     ElementAction,
 };
 use rs_plugin_common_interfaces::ElementType;
@@ -274,5 +278,171 @@ fn event_messages_json() {
     assert_eq!(
         serde_json::from_value::<EmbeddingProgressMessage>(expected).unwrap(),
         embedding
+    );
+}
+
+#[test]
+fn tag_for_add_json() {
+    // What an app sends: the other fields are optional.
+    let tag: TagForAdd = serde_json::from_value(json!({"name": "beach", "parent": "p1"})).unwrap();
+    assert_eq!(tag.name, "beach");
+    assert_eq!(tag.parent.as_deref(), Some("p1"));
+    assert!(!tag.generated);
+
+    let tag = TagForAdd {
+        name: "beach".into(),
+        kind: Some("place".into()),
+        alt: Some(vec!["sea".into()]),
+        generated: true,
+        ..Default::default()
+    };
+    assert_eq!(
+        to_json(&tag),
+        json!({"name": "beach", "parent": null, "type": "place", "alt": ["sea"],
+            "generated": true, "otherids": null})
+    );
+}
+
+#[test]
+fn person_for_add_json() {
+    let person: PersonForAdd = serde_json::from_value(json!({"name": "Alice"})).unwrap();
+    assert_eq!(person.name, "Alice");
+    assert!(!person.generated);
+
+    let person = PersonForAdd {
+        name: "Alice".into(),
+        kind: Some(PersonType::Actor),
+        birthday: Some(12),
+        tmdb: Some(7),
+        ..Default::default()
+    };
+    let json = to_json(&person);
+    assert_eq!(json["type"], "Actor");
+    assert_eq!(json["birthday"], 12);
+    assert_eq!(json["tmdb"], 7);
+    assert_eq!(json["socials"], Value::Null);
+}
+
+#[test]
+fn person_for_update_json() {
+    let update: PersonForUpdate = serde_json::from_value(json!({
+        "name": "Alice", "type": "Director", "addAlts": ["Al"], "removeAlts": ["A."],
+        "addSocialUrl": "https://example.com/alice", "addOtherids": ["imdb:nm1"],
+        "removeOtherids": ["tmdb:2"], "generated": false
+    }))
+    .unwrap();
+    assert_eq!(update.name.as_deref(), Some("Alice"));
+    assert_eq!(update.kind, Some(PersonType::Director));
+    assert_eq!(update.add_alts, Some(vec!["Al".to_string()]));
+    assert_eq!(update.remove_alts, Some(vec!["A.".to_string()]));
+    assert_eq!(
+        update.add_social_url.as_deref(),
+        Some("https://example.com/alice")
+    );
+    assert_eq!(update.add_otherids, Some(vec!["imdb:nm1".to_string()]));
+    assert_eq!(update.remove_otherids, Some(vec!["tmdb:2".to_string()]));
+    assert_eq!(update.generated, Some(false));
+
+    let json = to_json(&PersonForUpdate {
+        add_alts: Some(vec!["Al".into()]),
+        ..Default::default()
+    });
+    assert_eq!(json["addAlts"], json!(["Al"]));
+    assert_eq!(json["addSocials"], Value::Null);
+    assert_eq!(json["removeSocials"], Value::Null);
+}
+
+#[test]
+fn serie_for_update_json() {
+    let update = SerieForUpdate {
+        name: Some("Dark".into()),
+        status: Some(SerieStatus::Ended),
+        remove_tags: Some(vec!["t1".into()]),
+        add_alts: Some(vec!["Dunkel".into()]),
+        imdb_rating: Some(8.5),
+        max_created: Some(99),
+        openlibrary_work_id: Some("OL1W".into()),
+        anilist_manga_id: Some(3),
+        ..Default::default()
+    };
+    let json = to_json(&update);
+    assert_eq!(json["name"], "Dark");
+    assert_eq!(json["status"], "ended");
+    assert_eq!(json["removeTags"], json!(["t1"]));
+    assert_eq!(json["addAlts"], json!(["Dunkel"]));
+    assert_eq!(json["imdbRating"], 8.5);
+    assert_eq!(json["maxCreated"], 99);
+    assert_eq!(json["openlibraryWorkId"], "OL1W");
+    assert_eq!(json["anilistMangaId"], 3);
+    assert_eq!(json["addTags"], Value::Null);
+    assert_eq!(
+        serde_json::from_value::<SerieForUpdate>(json).unwrap(),
+        update
+    );
+    // A change of one field.
+    let update: SerieForUpdate = serde_json::from_value(json!({"type": "anime"})).unwrap();
+    assert_eq!(update.kind.as_deref(), Some("anime"));
+}
+
+#[test]
+fn channel_query_json() {
+    let query = ChannelQuery {
+        tag: Some("t1".into()),
+        name: Some("news".into()),
+        limit: Some(100),
+        offset: Some(200),
+    };
+    let expected = json!({"tag": "t1", "name": "news", "limit": 100, "offset": 200});
+    assert_eq!(to_json(&query), expected);
+    assert_eq!(
+        serde_json::from_value::<ChannelQuery>(expected).unwrap(),
+        query
+    );
+    // The older name of `tag`.
+    let query: ChannelQuery = serde_json::from_value(json!({"groupTag": "t2"})).unwrap();
+    assert_eq!(query.tag.as_deref(), Some("t2"));
+    assert_eq!(
+        serde_json::from_value::<ChannelQuery>(json!({})).unwrap(),
+        ChannelQuery::default()
+    );
+}
+
+#[test]
+fn image_request_options_json() {
+    for (size, name, width) in [
+        (ImageSize::Thumb, "thumb", 258),
+        (ImageSize::Small, "small", 512),
+        (ImageSize::Large, "large", 1024),
+    ] {
+        assert_eq!(to_json(&size), json!(name));
+        assert_eq!(
+            serde_json::from_value::<ImageSize>(json!(name)).unwrap(),
+            size
+        );
+        assert_eq!(size.to_string(), name);
+        assert_eq!(size.to_size(), width);
+        assert_eq!(size.to_filename_element(), format!(".{name}"));
+    }
+    assert_eq!(to_json(&ImageSize::Custom(300)), json!({"custom": 300}));
+    assert_eq!(ImageSize::Custom(300).to_string(), "300");
+    assert_eq!("300".parse::<ImageSize>(), Ok(ImageSize::Custom(300)));
+    assert_eq!("thumb".parse::<ImageSize>(), Ok(ImageSize::Thumb));
+    assert_eq!("huge".parse::<ImageSize>(), Err(()));
+    assert_eq!(ImageSize::optional_to_filename_element(&None), "");
+
+    let options = ImageRequestOptions {
+        size: Some(ImageSize::Thumb),
+        kind: Some(ImageType::Poster),
+        defaulting: true,
+    };
+    let expected = json!({"size": "thumb", "type": "poster", "defaulting": true});
+    assert_eq!(to_json(&options), expected);
+    assert_eq!(
+        serde_json::from_value::<ImageRequestOptions>(expected).unwrap(),
+        options
+    );
+    assert_eq!(
+        serde_json::from_value::<ImageRequestOptions>(json!({})).unwrap(),
+        ImageRequestOptions::default()
     );
 }

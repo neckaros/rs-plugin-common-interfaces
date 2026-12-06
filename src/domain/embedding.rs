@@ -36,3 +36,65 @@ pub struct EmbeddingProgressMessage {
     /// uploads and deletions since. Never below `processed`.
     pub total: u64,
 }
+
+/// Where the embedding model stands on the server.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum EmbeddingModelState {
+    /// In memory, ready to embed.
+    Loaded,
+    /// On disk, loaded on first use.
+    Available,
+    Downloading,
+    /// Downloaded on first use.
+    Missing,
+}
+
+/// How many medias of a library have a vector.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaEmbeddingCounts {
+    /// Photos and videos in the library.
+    pub total: u64,
+    pub embedded: u64,
+    /// Still to embed, including failed medias that will be tried again.
+    pub pending: u64,
+    /// Gave up after too many failures.
+    pub failed: u64,
+}
+
+/// The media embeddings of a library (`/libraries/{id}/medias/embeddings/status`, and
+/// the answer of pause and resume).
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaEmbeddingStatus {
+    pub embedder: String,
+    pub dimension: usize,
+    pub search_dimension: usize,
+    /// Library setting `embeddings`: new and existing medias are embedded in the background.
+    pub enabled: bool,
+    /// Library setting `embeddingsPaused`: nothing is embedded until it is resumed.
+    pub paused: bool,
+    pub model: EmbeddingModelState,
+    /// A backfill is running on this server (any library).
+    pub running: bool,
+    #[serde(flatten)]
+    pub counts: MediaEmbeddingCounts,
+}
+
+/// The answer to starting a pass (`/libraries/{id}/medias/embeddings/process`).
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum MediaEmbeddingProcessStatus {
+    /// Queued to start at once.
+    Started,
+    /// A pass is already running: it handles this library, or the next one does.
+    AlreadyRunning,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaEmbeddingProcessResult {
+    pub status: MediaEmbeddingProcessStatus,
+    pub message: String,
+}

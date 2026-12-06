@@ -831,3 +831,136 @@ fn video_transcode_job_status_reads_the_time_left() {
     assert_eq!(status.remaining, Some(120));
     assert_eq!(to_json(&status)["remaining"], json!(120));
 }
+
+#[test]
+fn library_add_and_update_keep_the_server_json() {
+    use rs_plugin_common_interfaces::domain::library::{
+        ServerLibraryForAdd, ServerLibraryForUpdate, ServerLibrarySettings,
+        ServerLibrarySettingsPatch,
+    };
+    let add = ServerLibraryForAdd {
+        name: "Photos".into(),
+        source: "PathProvider".into(),
+        root: Some("/data/photos".into()),
+        settings: ServerLibrarySettings::default(),
+        kind: LibraryType::Photos,
+        password: Some("secret".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        to_json(&add),
+        json!({"name": "Photos", "source": "PathProvider", "root": "/data/photos", "settings": {},
+            "type": "photos", "crypt": null, "credentials": null, "plugin": null, "password": "secret"})
+    );
+
+    // Only what changes is sent.
+    let update = ServerLibraryForUpdate {
+        name: Some("Family".into()),
+        settings: Some(ServerLibrarySettingsPatch {
+            face_threshold: Some(Some(0.7)),
+            data_path: Some(None),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let expected =
+        json!({"name": "Family", "settings": {"faceThreshold": 0.7f32, "dataPath": null}});
+    assert_eq!(to_json(&update), expected);
+    let read: ServerLibraryForUpdate = serde_json::from_value(expected).unwrap();
+    assert_eq!(read.name.as_deref(), Some("Family"));
+
+    // The password goes through the library's encryption.
+    let error = serde_json::from_value::<ServerLibraryForUpdate>(json!({"password": "x"}))
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("encryption endpoint"), "{error}");
+}
+
+#[test]
+fn library_encryption_keeps_the_server_json() {
+    use rs_plugin_common_interfaces::domain::library::{
+        LibraryEncryptionRequest, LibraryEncryptionStatus,
+    };
+    assert_eq!(
+        to_json(&LibraryEncryptionRequest {
+            password: "pw".into()
+        }),
+        json!({"password": "pw"})
+    );
+    let status = LibraryEncryptionStatus {
+        phase: "running".into(),
+        processed_items: 3,
+        total_items: 10,
+        last_error: None,
+        password_protected: false,
+        target_password_protected: Some(true),
+    };
+    let expected = json!({"phase": "running", "processedItems": 3, "totalItems": 10,
+        "passwordProtected": false, "targetPasswordProtected": true});
+    assert_eq!(to_json(&status), expected);
+    assert_eq!(
+        serde_json::from_value::<LibraryEncryptionStatus>(expected).unwrap(),
+        status
+    );
+}
+
+#[test]
+fn media_embeddings_keep_the_server_json() {
+    use rs_plugin_common_interfaces::domain::embedding::{
+        EmbeddingModelState, MediaEmbeddingCounts, MediaEmbeddingProcessResult,
+        MediaEmbeddingProcessStatus, MediaEmbeddingStatus,
+    };
+    let status = MediaEmbeddingStatus {
+        embedder: "siglip2".into(),
+        dimension: 768,
+        search_dimension: 768,
+        enabled: true,
+        paused: false,
+        model: EmbeddingModelState::Downloading,
+        running: true,
+        counts: MediaEmbeddingCounts {
+            total: 10,
+            embedded: 4,
+            pending: 5,
+            failed: 1,
+        },
+    };
+    let expected = json!({"embedder": "siglip2", "dimension": 768, "searchDimension": 768,
+        "enabled": true, "paused": false, "model": "downloading", "running": true,
+        "total": 10, "embedded": 4, "pending": 5, "failed": 1});
+    assert_eq!(to_json(&status), expected);
+    assert_eq!(
+        serde_json::from_value::<MediaEmbeddingStatus>(expected).unwrap(),
+        status
+    );
+
+    let started = json!({"status": "alreadyRunning", "message": "next pass"});
+    assert_eq!(
+        serde_json::from_value::<MediaEmbeddingProcessResult>(started)
+            .unwrap()
+            .status,
+        MediaEmbeddingProcessStatus::AlreadyRunning
+    );
+}
+
+#[test]
+fn library_stats_keep_the_server_json() {
+    use rs_plugin_common_interfaces::domain::library_stats::LibraryStats;
+    let json = json!({
+        "medias": {"count": 2, "size": 300, "byType": {"photo": {"count": 2, "size": 300}},
+            "lastAdded": 1700000000000i64},
+        "storage": {"used": 300, "free": 1000, "total": 2000, "volume": "C:"},
+        "entities": {"movies": 0, "series": 0, "episodes": 0, "people": 3, "tags": 1, "books": 0, "channels": 0},
+        "duplicates": {"groups": 1, "extraMedias": 1, "extraSize": 150},
+        "processing": {
+            "faces": {"pending": 1, "failed": 0, "unassigned": 4},
+            "embeddings": {"total": 2, "embedded": 1, "pending": 1, "failed": 0},
+            "encryption": {"phase": "idle", "processedItems": 0, "totalItems": 0, "passwordProtected": false}
+        },
+        "lastBackup": {"id": "b", "name": "NAS", "date": 1700000000000i64, "size": 500},
+        "server": {"databaseSize": 4096, "dataSize": 8192}
+    });
+    let stats: LibraryStats = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(stats.processing.faces.unassigned, 4);
+    assert_eq!(to_json(&stats), json);
+}

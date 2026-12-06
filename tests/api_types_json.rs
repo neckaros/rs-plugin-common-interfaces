@@ -742,3 +742,49 @@ fn media_update_removes_a_movie_or_a_book() {
     let json = to_json(&MediaForUpdate::default());
     assert!(json.get("removeMovie").is_none() && json.get("removeBook").is_none());
 }
+
+#[test]
+fn a_merged_media_update_keeps_the_last_word_on_the_movie_and_the_book() {
+    let removal = MediaForUpdate {
+        remove_movie: Some("film1".into()),
+        remove_book: Some("book1".into()),
+        ..Default::default()
+    };
+    // Kept through a merge.
+    let merged = MediaForUpdate::default().merged(removal.clone());
+    assert_eq!(merged.remove_movie.as_deref(), Some("film1"));
+    assert_eq!(merged.remove_book.as_deref(), Some("book1"));
+
+    // A later removal wins over an earlier set, and a later set over a removal.
+    let set = MediaForUpdate {
+        movie: Some("film1".into()),
+        book: Some("book1".into()),
+        ..Default::default()
+    };
+    let removed = set.clone().merged(removal.clone());
+    assert_eq!(
+        (removed.movie, removed.remove_movie.as_deref()),
+        (None, Some("film1"))
+    );
+    assert_eq!(
+        (removed.book, removed.remove_book.as_deref()),
+        (None, Some("book1"))
+    );
+    let set_again = removal.clone().merged(set);
+    assert_eq!(
+        (set_again.movie.as_deref(), set_again.remove_movie),
+        (Some("film1"), None)
+    );
+    assert_eq!(
+        (set_again.book.as_deref(), set_again.remove_book),
+        (Some("book1"), None)
+    );
+
+    // A patch saying nothing about them keeps them.
+    let rated = MediaForUpdate {
+        rating: Some(5),
+        ..Default::default()
+    };
+    let kept = removal.merged(rated);
+    assert_eq!(kept.remove_movie.as_deref(), Some("film1"));
+}

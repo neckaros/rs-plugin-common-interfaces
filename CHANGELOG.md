@@ -5,7 +5,7 @@
 - Add the bodies of the Redseat server's face assignment calls, so the Rust client `redseat-api` can make them: `FaceAssign` (`POST .../people/faces/assign`: `faceIds`, `personId`) and `FaceUnassign` (`POST .../people/faces/unassign`: `faceIds`), in `domain::media` next to `FaceEmbedding`.
 - Add `DetectedFaceResult` (`faceId`, `confidence`, `bbox`), the answer of `POST .../medias/{id}/faces` (the media's faces detected again).
 - JSON is unchanged: the types give the JSON of the server's private structs, checked by `tests/api_types_json.rs`.
-- Add `removeMovie` and `removeBook` to `MediaForUpdate`: they take the media from that movie or book, if it is its one (`movie` and `book` win). Left out of the JSON when not set.
+- Add `removeMovie` and `removeBook` to `MediaForUpdate`: they take the media from that movie or book, if it is its one (`movie` and `book` win). Left out of the JSON when not set. `MediaForUpdate::merge_from` keeps them: a patch's movie, set or removed, replaces the one before (the same for the book).
 
 ## [0.48.0]
 

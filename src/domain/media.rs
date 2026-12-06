@@ -414,6 +414,8 @@ impl MediaForUpdate {
     ///
     /// Semantics:
     /// - For most `Option<T>` fields: overwrite only when `patch.field` is `Some`.
+    /// - For `movie` / `remove_movie` (and `book` / `remove_book`): the patch's pair
+    ///   replaces the one before when either is `Some`.
     /// - For "list-like update" fields (`add_*`, `remove_*`, `*_lookup`): append vectors.
     /// - For `ignore_origin_duplicate` (bool): OR (once true, stays true).
     pub fn merge_from(&mut self, mut patch: Self) {
@@ -476,8 +478,16 @@ impl MediaForUpdate {
         overwrite_if_some(&mut self.origin, &mut patch.origin);
         overwrite_if_some(&mut self.origin_url, &mut patch.origin_url);
 
-        overwrite_if_some(&mut self.movie, &mut patch.movie);
-        overwrite_if_some(&mut self.book, &mut patch.book);
+        // A patch's movie, set or removed, replaces the one before: a later removal
+        // wins over an earlier set (which would win in the same update).
+        if patch.movie.is_some() || patch.remove_movie.is_some() {
+            self.movie = patch.movie.take();
+            self.remove_movie = patch.remove_movie.take();
+        }
+        if patch.book.is_some() || patch.remove_book.is_some() {
+            self.book = patch.book.take();
+            self.remove_book = patch.remove_book.take();
+        }
 
         overwrite_if_some(&mut self.lang, &mut patch.lang);
         overwrite_if_some(&mut self.rating, &mut patch.rating);

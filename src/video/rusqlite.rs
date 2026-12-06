@@ -5,7 +5,7 @@ use rusqlite::{
     ToSql,
 };
 
-use crate::{video::RsVideoTranscodeStatus, RsVideoFormat};
+use crate::video::RsVideoTranscodeStatus;
 
 impl FromSql for RsVideoTranscodeStatus {
     fn column_result(value: ValueRef) -> FromSqlResult<Self> {

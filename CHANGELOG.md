@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.49.0]
+
+- Add the bodies of the Redseat server's face assignment calls, so the Rust client `redseat-api` can make them: `FaceAssign` (`POST .../people/faces/assign`: `faceIds`, `personId`) and `FaceUnassign` (`POST .../people/faces/unassign`: `faceIds`), in `domain::media` next to `FaceEmbedding`.
+- Add `DetectedFaceResult` (`faceId`, `confidence`, `bbox`), the answer of `POST .../medias/{id}/faces` (the media's faces detected again).
+- JSON is unchanged: the types give the JSON of the server's private structs, checked by `tests/api_types_json.rs`.
+- Add `removeMovie` and `removeBook` to `MediaForUpdate`: they take the media from that movie or book, if it is its one (`movie` and `book` win). Left out of the JSON when not set.
+
 ## [0.48.0]
 
 - Add the payloads of the Redseat server's search streams (the `results` events of the `.../searchstream` routes) to `lookup`, so the Rust client `redseat-api` can read them: `SearchResultGroup` (the metadata one source found: movies, series, books, people) and `SseLookupSearchEvent` with `SseLookupSearchResult` (the files one source found for a movie, an episode or a book).

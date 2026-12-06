@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.49.2]
+
+- Add the bodies and answers of the Redseat server's library settings calls, moved from the server so the Rust client `redseat-api` can make them:
+  - `ServerLibraryForAdd` (`POST /libraries`) and `ServerLibraryForUpdate` (`PATCH /libraries/{id}`; a `password` key is still refused, the password changes through the encryption call). `ServerLibraryForUpdate` now leaves out of the JSON what it does not change.
+  - `LibraryEncryptionRequest` and `LibraryEncryptionStatus` (`/libraries/{id}/encryption`).
+  - In `embedding`: `MediaEmbeddingStatus` with `MediaEmbeddingCounts` and `EmbeddingModelState` (`.../medias/embeddings/status`, pause, resume), and `MediaEmbeddingProcessResult` (`.../embeddings/process`).
+  - A new `library_stats` module: `LibraryStats` and its parts (`GET /libraries/{id}/stats`).
+- JSON is unchanged, checked by `tests/api_types_json.rs`.
+
 ## [0.49.1]
 
 - Add `VideoConvertPlugin` (`video`), a library's video converter plugin as `GET /libraries/{id}/plugins/videoconvert` lists it (`id`, `name`, `credential`, `capabilities`), moved from the Redseat server so the Rust client `redseat-api` can offer the converters. JSON is unchanged, checked by `tests/api_types_json.rs`.

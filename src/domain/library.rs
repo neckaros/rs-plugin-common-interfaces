@@ -284,6 +284,83 @@ mod double_option {
     }
 }
 
+/// A library to create (`POST /libraries`).
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct ServerLibraryForAdd {
+    pub name: String,
+    /// `PathProvider` (a folder on the server), `VirtualProvider` (media stay at their
+    /// source URL) or `PluginProvider`. An IPTV library is always virtual.
+    pub source: String,
+    /// The folder, or the playlist URL of an IPTV library.
+    pub root: Option<String>,
+    pub settings: ServerLibrarySettings,
+    #[serde(rename = "type")]
+    pub kind: LibraryType,
+    pub crypt: Option<bool>,
+    pub credentials: Option<String>,
+    pub plugin: Option<String>,
+    /// Protects the files the server stores for the library.
+    pub password: Option<String>,
+}
+
+/// A change to a library (`PATCH /libraries/{id}`): what is left out is kept.
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct ServerLibraryForUpdate {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root: Option<String>,
+    /// Merged into the stored settings: the settings it does not name are kept.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settings: Option<ServerLibrarySettingsPatch>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credentials: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<String>,
+    /// Never sent: a `password` key is refused, the password changes through the
+    /// library's encryption (`LibraryEncryptionRequest`).
+    #[serde(default, skip_serializing, deserialize_with = "refuse_password_update")]
+    pub password: Option<()>,
+}
+
+fn refuse_password_update<'de, D>(deserializer: D) -> Result<Option<()>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::de::IgnoredAny::deserialize(deserializer)?;
+    Err(<D::Error as serde::de::Error>::custom(
+        "password changes must use the library encryption endpoint",
+    ))
+}
+
+/// Sets or changes the password of a library (`PUT /libraries/{id}/encryption`).
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryEncryptionRequest {
+    pub password: String,
+}
+
+/// Where the password protection of a library stands (`/libraries/{id}/encryption`).
+/// Setting, changing or removing the password re-encrypts the stored files in the
+/// background: the library's files cannot be read or written meanwhile.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryEncryptionStatus {
+    /// `idle` (never changed), `running`, `completed`, or `failed` (the server tries
+    /// again by itself).
+    pub phase: String,
+    pub processed_items: u64,
+    pub total_items: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<String>,
+    pub password_protected: bool,
+    /// While the files are re-encrypted: whether the library will have a password.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_password_protected: Option<bool>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryMessage {

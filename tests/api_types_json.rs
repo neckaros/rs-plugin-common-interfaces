@@ -788,3 +788,46 @@ fn a_merged_media_update_keeps_the_last_word_on_the_movie_and_the_book() {
     let kept = removal.merged(rated);
     assert_eq!(kept.remove_movie.as_deref(), Some("film1"));
 }
+
+#[test]
+fn video_convert_plugin_keeps_the_server_json() {
+    use rs_plugin_common_interfaces::video::VideoConvertPlugin;
+    let plugin = VideoConvertPlugin {
+        id: "p1".into(),
+        name: "Cloud encoder".into(),
+        credential: Some("main".into()),
+        capabilities: None,
+    };
+    assert_eq!(
+        serde_json::to_value(&plugin).unwrap(),
+        json!({"id": "p1", "name": "Cloud encoder", "credential": "main", "capabilities": null})
+    );
+    let read: VideoConvertPlugin = serde_json::from_value(
+        json!({"id": "p1", "name": "Cloud encoder", "credential": null, "capabilities": null}),
+    )
+    .unwrap();
+    assert_eq!(read.credential, None);
+}
+
+#[test]
+fn video_transcode_job_status_reads_the_time_left() {
+    use rs_plugin_common_interfaces::video::{RsVideoTranscodeJobStatus, RsVideoTranscodeStatus};
+    // A service that does not tell it.
+    let status: RsVideoTranscodeJobStatus =
+        serde_json::from_value(json!({"id": "job", "status": "processing", "progress": 0.5}))
+            .unwrap();
+    assert_eq!(status.remaining, None);
+    assert_eq!(
+        to_json(&status),
+        json!({"id": "job", "status": "processing", "progress": 0.5})
+    );
+    // Fields it does not know are ignored.
+    let status: RsVideoTranscodeJobStatus = serde_json::from_value(json!({
+        "id": "job", "status": "downloading", "progress": 0.05, "remaining": 120,
+        "createdAt": 1, "error": null
+    }))
+    .unwrap();
+    assert_eq!(status.status, RsVideoTranscodeStatus::Downloading);
+    assert_eq!(status.remaining, Some(120));
+    assert_eq!(to_json(&status)["remaining"], json!(120));
+}

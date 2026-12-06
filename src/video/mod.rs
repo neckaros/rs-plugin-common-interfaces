@@ -398,7 +398,11 @@ pub struct RsVideoTranscodeJobPluginAction {
 pub struct RsVideoTranscodeJobStatus {
     pub id: String,
     pub status: RsVideoTranscodeStatus,
+    /// The whole job's progress: from 0 to 1 (older services give 0 to 100).
     pub progress: f32,
+    /// Seconds left until the job ends, when the service can tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remaining: Option<u64>,
 }
 
 #[derive(
@@ -433,6 +437,21 @@ pub struct RsVideoCapabilities {
     pub video_formats: Vec<RsVideoFormat>,
     pub max_duration: Option<u32>,
     pub max_concurrent_jobs: Option<u16>,
+}
+
+/// A plugin that converts videos, as a library lists them
+/// (`GET /libraries/{id}/plugins/videoconvert`): a client offers it as a converter
+/// (`POST .../medias/{id}/convert/plugin/{plugin id}`).
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoConvertPlugin {
+    pub id: String,
+    pub name: String,
+    /// The name of the credential it uses, if any.
+    pub credential: Option<String>,
+    /// What it can make, when the list says (`GET .../videoconvert/{plugin id}/capabilities`
+    /// otherwise).
+    pub capabilities: Option<RsVideoCapabilities>,
 }
 
 #[derive(

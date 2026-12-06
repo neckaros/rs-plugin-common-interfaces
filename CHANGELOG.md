@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.49.1]
+
+- Add `VideoConvertPlugin` (`video`), a library's video converter plugin as `GET /libraries/{id}/plugins/videoconvert` lists it (`id`, `name`, `credential`, `capabilities`), moved from the Redseat server so the Rust client `redseat-api` can offer the converters. JSON is unchanged, checked by `tests/api_types_json.rs`.
+- Add `remaining` to `RsVideoTranscodeJobStatus`: the seconds left until a converter plugin's job ends, when its service can tell (left out of the JSON when unknown). `progress` is documented as the whole job's, from 0 to 1.
+
 ## [0.49.0]
 
 - Add the bodies of the Redseat server's face assignment calls, so the Rust client `redseat-api` can make them: `FaceAssign` (`POST .../people/faces/assign`: `faceIds`, `personId`) and `FaceUnassign` (`POST .../people/faces/unassign`: `faceIds`), in `domain::media` next to `FaceEmbedding`.

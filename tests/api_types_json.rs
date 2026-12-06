@@ -12,7 +12,10 @@ use rs_plugin_common_interfaces::domain::{
     library::{
         LibraryRole, LibrarySocketMessage, LibraryType, ServerLibrary, ServerLibraryForRead,
     },
-    media::{RsSort, RsSortOrder, SqlOrder},
+    media::{
+        DetectedFaceResult, FaceAssign, FaceBBox, FaceUnassign, MediaForUpdate, RsSort,
+        RsSortOrder, SqlOrder,
+    },
     media_progress::{MediasProgressMessage, RsMediaProgress},
     media_rating::{MediasRatingMessage, RsMediaRating},
     movie::{MovieQuery, RsMovieSort},
@@ -677,4 +680,111 @@ fn sse_lookup_search_event_json() {
     assert_eq!(event.results[0].request.url, "https://e.com/alien.mkv");
     assert_eq!(event.results[0].match_type, None);
     assert!(event.downloads.is_empty());
+}
+
+#[test]
+fn face_assign_json() {
+    let assign = FaceAssign {
+        face_ids: vec!["f1".into(), "f2".into()],
+        person_id: "p1".into(),
+    };
+    let expected = json!({"faceIds": ["f1", "f2"], "personId": "p1"});
+    assert_eq!(to_json(&assign), expected);
+    assert_eq!(
+        serde_json::from_value::<FaceAssign>(expected).unwrap(),
+        assign
+    );
+
+    let unassign = FaceUnassign {
+        face_ids: vec!["f1".into()],
+    };
+    let expected = json!({"faceIds": ["f1"]});
+    assert_eq!(to_json(&unassign), expected);
+    assert_eq!(
+        serde_json::from_value::<FaceUnassign>(expected).unwrap(),
+        unassign
+    );
+}
+
+#[test]
+fn detected_face_result_json() {
+    let face = DetectedFaceResult {
+        face_id: Some("f1".into()),
+        confidence: 0.5,
+        bbox: FaceBBox {
+            x1: 1.0,
+            y1: 2.0,
+            x2: 3.0,
+            y2: 4.0,
+            video_s: Some(1.5),
+            video_percent: None,
+        },
+    };
+    let expected = json!({"faceId": "f1", "confidence": 0.5,
+        "bbox": {"x1": 1.0, "y1": 2.0, "x2": 3.0, "y2": 4.0, "videoS": 1.5}});
+    assert_eq!(to_json(&face), expected);
+    assert_eq!(
+        serde_json::from_value::<DetectedFaceResult>(expected).unwrap(),
+        face
+    );
+}
+
+#[test]
+fn media_update_removes_a_movie_or_a_book() {
+    // As the web app sends it.
+    let update: MediaForUpdate =
+        serde_json::from_value(json!({"removeMovie": "film1", "removeBook": "book1"})).unwrap();
+    assert_eq!(update.remove_movie.as_deref(), Some("film1"));
+    assert_eq!(update.remove_book.as_deref(), Some("book1"));
+    assert_eq!(to_json(&update)["removeMovie"], "film1");
+
+    // Left out when not set, for the servers before them.
+    let json = to_json(&MediaForUpdate::default());
+    assert!(json.get("removeMovie").is_none() && json.get("removeBook").is_none());
+}
+
+#[test]
+fn a_merged_media_update_keeps_the_last_word_on_the_movie_and_the_book() {
+    let removal = MediaForUpdate {
+        remove_movie: Some("film1".into()),
+        remove_book: Some("book1".into()),
+        ..Default::default()
+    };
+    // Kept through a merge.
+    let merged = MediaForUpdate::default().merged(removal.clone());
+    assert_eq!(merged.remove_movie.as_deref(), Some("film1"));
+    assert_eq!(merged.remove_book.as_deref(), Some("book1"));
+
+    // A later removal wins over an earlier set, and a later set over a removal.
+    let set = MediaForUpdate {
+        movie: Some("film1".into()),
+        book: Some("book1".into()),
+        ..Default::default()
+    };
+    let removed = set.clone().merged(removal.clone());
+    assert_eq!(
+        (removed.movie, removed.remove_movie.as_deref()),
+        (None, Some("film1"))
+    );
+    assert_eq!(
+        (removed.book, removed.remove_book.as_deref()),
+        (None, Some("book1"))
+    );
+    let set_again = removal.clone().merged(set);
+    assert_eq!(
+        (set_again.movie.as_deref(), set_again.remove_movie),
+        (Some("film1"), None)
+    );
+    assert_eq!(
+        (set_again.book.as_deref(), set_again.remove_book),
+        (Some("book1"), None)
+    );
+
+    // A patch saying nothing about them keeps them.
+    let rated = MediaForUpdate {
+        rating: Some(5),
+        ..Default::default()
+    };
+    let kept = removal.merged(rated);
+    assert_eq!(kept.remove_movie.as_deref(), Some("film1"));
 }

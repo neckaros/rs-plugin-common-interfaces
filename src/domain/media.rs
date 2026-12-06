@@ -278,6 +278,34 @@ pub struct FaceEmbedding {
     pub person_id: Option<String>,
 }
 
+/// A face found by `POST /libraries/{library}/medias/{id}/faces` (the media's faces
+/// detected again): its id once stored, how sure the detector is (0 to 1) and where it
+/// is. The person it may have been given to is read with the media's faces.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectedFaceResult {
+    pub face_id: Option<String>,
+    pub confidence: f32,
+    pub bbox: FaceBBox,
+}
+
+/// Body of `POST /libraries/{library}/people/faces/assign`: gives the faces to a person
+/// (taking them from the person they had, if any).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FaceAssign {
+    pub face_ids: Vec<String>,
+    pub person_id: String,
+}
+
+/// Body of `POST /libraries/{library}/people/faces/unassign`: takes the faces from their
+/// person.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FaceUnassign {
+    pub face_ids: Vec<String>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FaceBBox {
@@ -358,6 +386,12 @@ pub struct MediaForUpdate {
 
     pub movie: Option<String>,
     pub book: Option<String>,
+    /// Takes the media from this movie, if it is the media's one (`movie` wins).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remove_movie: Option<String>,
+    /// Takes the media from this book, if it is the media's one (`book` wins).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remove_book: Option<String>,
 
     pub lang: Option<String>,
 
@@ -380,6 +414,8 @@ impl MediaForUpdate {
     ///
     /// Semantics:
     /// - For most `Option<T>` fields: overwrite only when `patch.field` is `Some`.
+    /// - For `movie` / `remove_movie` (and `book` / `remove_book`): the patch's pair
+    ///   replaces the one before when either is `Some`.
     /// - For "list-like update" fields (`add_*`, `remove_*`, `*_lookup`): append vectors.
     /// - For `ignore_origin_duplicate` (bool): OR (once true, stays true).
     pub fn merge_from(&mut self, mut patch: Self) {
@@ -442,8 +478,16 @@ impl MediaForUpdate {
         overwrite_if_some(&mut self.origin, &mut patch.origin);
         overwrite_if_some(&mut self.origin_url, &mut patch.origin_url);
 
-        overwrite_if_some(&mut self.movie, &mut patch.movie);
-        overwrite_if_some(&mut self.book, &mut patch.book);
+        // A patch's movie, set or removed, replaces the one before: a later removal
+        // wins over an earlier set (which would win in the same update).
+        if patch.movie.is_some() || patch.remove_movie.is_some() {
+            self.movie = patch.movie.take();
+            self.remove_movie = patch.remove_movie.take();
+        }
+        if patch.book.is_some() || patch.remove_book.is_some() {
+            self.book = patch.book.take();
+            self.remove_book = patch.remove_book.take();
+        }
 
         overwrite_if_some(&mut self.lang, &mut patch.lang);
         overwrite_if_some(&mut self.rating, &mut patch.rating);

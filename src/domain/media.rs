@@ -6,6 +6,7 @@ use serde_json::Value;
 use strum_macros::EnumString;
 
 use crate::domain::backup::BackupFile;
+use crate::domain::embedding::MediaEmbedding;
 
 pub const DEFAULT_MIME: &str = "application/octet-stream";
 
@@ -201,6 +202,10 @@ pub struct Media {
     pub faces: Option<Vec<FaceEmbedding>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backups: Option<Vec<BackupFile>>,
+    /// Only when the request asks for it (`embedding=true`), and the media has a vector
+    /// for the server's active embedder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<MediaEmbedding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thumb: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -823,6 +828,10 @@ pub struct MediaQuery {
     pub uploadkey: Option<String>,
 
     pub page_key: Option<String>,
+
+    /// Adds to each media its search vector (`Media::embedding`), when it has one.
+    /// Changes nothing else: not which medias are returned, nor their order.
+    pub embedding: Option<bool>,
 
     /// For legacy if user put serialized query in filter field
     pub filter: Option<String>,

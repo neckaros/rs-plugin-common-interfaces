@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.50.0]
+
+- Add `MediaEmbedding` (`embedding`): a media's search vector, `embedder` and `values` (the first `searchDimension` int8 values, in JSON their bytes in standard base64).
+- Add `embedding` to `Media`: its vector, only when the request asks for it. Left out of the JSON when not set. A new field of `Media`, so the minor version changes.
+- Add `embedding` to `MediaQuery`: `embedding=true` on the Redseat server's media listing adds the vectors.
+
 ## [0.49.2]
 
 - Add the bodies and answers of the Redseat server's library settings calls, moved from the server so the Rust client `redseat-api` can make them:

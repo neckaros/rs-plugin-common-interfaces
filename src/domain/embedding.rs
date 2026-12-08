@@ -1,4 +1,5 @@
-use serde::{Deserialize, Serialize};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Where a background embedding pass over one library stands.
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq)]
@@ -97,4 +98,50 @@ pub enum MediaEmbeddingProcessStatus {
 pub struct MediaEmbeddingProcessResult {
     pub status: MediaEmbeddingProcessStatus,
     pub message: String,
+}
+
+/// The search vector of a media, in a media listing (`GET /libraries/{id}/medias`) and
+/// a media (`GET .../medias/{id}/metadata`) when the request asks for it with
+/// `embedding=true`. Comparing two of them, or one with a text query embedded by the
+/// same embedder, is what the server's search does.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaEmbedding {
+    /// The embedder that produced it. Vectors of different embedders are not comparable.
+    pub embedder: String,
+    /// The first `searchDimension` values of the stored vector, the ones search uses,
+    /// as int8. In JSON, their bytes (two's complement) in standard base64.
+    #[serde(serialize_with = "serialize_i8s", deserialize_with = "deserialize_i8s")]
+    pub values: Vec<i8>,
+}
+
+fn serialize_i8s<S: Serializer>(values: &[i8], serializer: S) -> Result<S::Ok, S::Error> {
+    let bytes: Vec<u8> = values.iter().map(|value| *value as u8).collect();
+    serializer.serialize_str(&STANDARD.encode(bytes))
+}
+
+fn deserialize_i8s<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<i8>, D::Error> {
+    let text = String::deserialize(deserializer)?;
+    let bytes = STANDARD.decode(text).map_err(serde::de::Error::custom)?;
+    Ok(bytes.into_iter().map(|byte| byte as i8).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn media_embedding_values_are_base64_bytes() {
+        let embedding = MediaEmbedding {
+            embedder: "embeddinggemma-2/q4/t140".into(),
+            values: vec![0, 1, -1, 127, -127],
+        };
+        let json = serde_json::to_value(&embedding).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "embedder": "embeddinggemma-2/q4/t140", "values": "AAH/f4E=" })
+        );
+        let back: MediaEmbedding = serde_json::from_value(json).unwrap();
+        assert_eq!(back, embedding);
+    }
 }

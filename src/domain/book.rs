@@ -5,6 +5,78 @@ use crate::domain::{
     media::MediaItemReference, other_ids::OtherIds, person::Person, rs_ids::{ApplyRsIds, RsIds}, tag::Tag
 };
 
+/// What a book is: a prose book, or comics of a tradition (which tells how its pages
+/// read: a manga right to left). Its JSON is a string, snake_case, read whatever its
+/// case; any other value is kept as [`BookType::Custom`].
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
+#[serde(from = "String", into = "String")]
+pub enum BookType {
+    /// A prose book: a novel, an essay.
+    Book,
+    /// A Japanese light novel.
+    LightNovel,
+    /// Western comics: American comics, French and Belgian BD, graphic novels.
+    Comic,
+    /// Japanese comics.
+    Manga,
+    /// Korean comics, on paper or as a webtoon.
+    Manhwa,
+    /// Chinese comics.
+    Manhua,
+    /// Self-published comics, mostly Japanese.
+    Doujinshi,
+    Custom(String),
+}
+
+impl BookType {
+    pub fn from_string(value: &str) -> Self {
+        match value.to_ascii_lowercase().as_str() {
+            "book" => BookType::Book,
+            "light_novel" => BookType::LightNovel,
+            "comic" => BookType::Comic,
+            "manga" => BookType::Manga,
+            "manhwa" => BookType::Manhwa,
+            "manhua" => BookType::Manhua,
+            "doujinshi" => BookType::Doujinshi,
+            _ => BookType::Custom(value.to_string()),
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        match self {
+            BookType::Book => "book",
+            BookType::LightNovel => "light_novel",
+            BookType::Comic => "comic",
+            BookType::Manga => "manga",
+            BookType::Manhwa => "manhwa",
+            BookType::Manhua => "manhua",
+            BookType::Doujinshi => "doujinshi",
+            BookType::Custom(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for BookType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl From<String> for BookType {
+    fn from(value: String) -> Self {
+        BookType::from_string(&value)
+    }
+}
+
+impl From<BookType> for String {
+    fn from(value: BookType) -> Self {
+        match value {
+            BookType::Custom(value) => value,
+            known => known.as_str().to_string(),
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Book {
@@ -13,7 +85,7 @@ pub struct Book {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "type")]
-    pub kind: Option<String>,
+    pub kind: Option<BookType>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub serie_ref: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -117,7 +189,7 @@ impl ApplyRsIds for Book {
 pub struct BookForUpdate {
     pub name: Option<String>,
     #[serde(rename = "type")]
-    pub kind: Option<String>,
+    pub kind: Option<BookType>,
     pub serie_ref: Option<String>,
     pub volume: Option<f64>,
     pub chapter: Option<f64>,
@@ -298,4 +370,36 @@ pub struct BookQuery {
     pub order: crate::domain::media::SqlOrder,
     pub limit: Option<u32>,
     pub offset: Option<u32>,
+}
+
+#[cfg(test)]
+mod book_type_tests {
+    use serde_json::json;
+
+    use super::{Book, BookType};
+
+    #[test]
+    fn book_type_reads_any_case_and_keeps_others() {
+        let read = |value: &str| serde_json::from_value::<BookType>(json!(value)).unwrap();
+        assert_eq!(read("manga"), BookType::Manga);
+        assert_eq!(read("Manga"), BookType::Manga);
+        assert_eq!(read("LIGHT_NOVEL"), BookType::LightNovel);
+        assert_eq!(read("artist_cg"), BookType::Custom("artist_cg".to_string()));
+
+        assert_eq!(serde_json::to_value(BookType::LightNovel).unwrap(), json!("light_novel"));
+        assert_eq!(
+            serde_json::to_value(BookType::Custom("Artist CG".to_string())).unwrap(),
+            json!("Artist CG")
+        );
+    }
+
+    #[test]
+    fn a_book_s_type_is_its_json_type_string() {
+        let book: Book = serde_json::from_value(json!({"name": "Vol. 1", "type": "manga"})).unwrap();
+        assert_eq!(book.kind, Some(BookType::Manga));
+        assert_eq!(serde_json::to_value(&book).unwrap()["type"], json!("manga"));
+        // Stored before the type was an enum: "book" still reads.
+        let book: Book = serde_json::from_value(json!({"name": "A novel", "type": "book"})).unwrap();
+        assert_eq!(book.kind, Some(BookType::Book));
+    }
 }

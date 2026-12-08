@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.51.0]
+
+- Add `BookType` (`domain::book`): what a book is, `book`, `light_novel`, `comic`, `manga`, `manhwa`, `manhua`, `doujinshi`, or `Custom(String)` for any other value. Its JSON is a string, snake_case, read whatever its case (`"Manga"` is `manga`), as `SerieType`'s.
+- `Book::kind` and `BookForUpdate::kind` (JSON `type`) are now `Option<BookType>`. The JSON is unchanged: a stored `"book"` still reads, and any other string is kept. A changed field type, so the minor version changes.
+
 ## [0.50.0]
 
 - Add `MediaEmbedding` (`embedding`): a media's search vector, `embedder` and `values` (the first `searchDimension` int8 values, in JSON their bytes in standard base64).

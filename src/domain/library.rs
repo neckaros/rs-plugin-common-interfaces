@@ -260,7 +260,9 @@ where
 
 /// Tells a missing field (`None`, with `#[serde(default)]`) from an explicit
 /// `null` (`Some(None)`) and a value (`Some(Some(value))`).
-mod double_option {
+/// A JSON Merge Patch field: absent keeps the value (`None`), `null` clears it
+/// (`Some(None)`), a value replaces it.
+pub(crate) mod double_option {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     pub fn serialize<S, T>(value: &Option<Option<T>>, serializer: S) -> Result<S::Ok, S::Error>

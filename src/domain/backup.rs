@@ -41,6 +41,85 @@ pub struct Backup {
     pub max_database_versions: u32,
 }
 
+/// A backup to create (`POST /backups`). A server backup (its database and
+/// configuration) has no `library`.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupForAdd {
+    pub name: String,
+    /// `PathProvider` (a folder on the server) or `PluginProvider` (a provider
+    /// plugin's storage, `plugin`, with its `credentials`).
+    pub source: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credentials: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    pub path: String,
+    /// Standard five-field cron expression evaluated in UTC. None: run on demand only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filter: Option<crate::domain::media::MediaQuery>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last: Option<i64>,
+    /// Encrypts the backup's files with this password.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// Versions kept of each media file. 1 when absent.
+    #[serde(default = "default_backup_max_versions")]
+    pub max_versions: u32,
+    /// Versions kept of the database and configuration. 3 when absent.
+    #[serde(default = "default_backup_max_database_versions")]
+    pub max_database_versions: u32,
+}
+
+/// A change to a backup (`PATCH /backups/{id}`): what is absent is kept.
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupForUpdate {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub credentials: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Omitted leaves the schedule unchanged; null disables it.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::domain::library::double_option"
+    )]
+    pub schedule: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filter: Option<crate::domain::media::MediaQuery>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_versions: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_database_versions: Option<u32>,
+}
+
+const fn default_backup_max_versions() -> u32 {
+    1
+}
+
+const fn default_backup_max_database_versions() -> u32 {
+    3
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupError {

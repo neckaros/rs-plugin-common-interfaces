@@ -964,3 +964,45 @@ fn library_stats_keep_the_server_json() {
     assert_eq!(stats.processing.faces.unassigned, 4);
     assert_eq!(to_json(&stats), json);
 }
+
+#[test]
+fn backup_request_json() {
+    use rs_plugin_common_interfaces::domain::backup::{BackupForAdd, BackupForUpdate};
+    let add = BackupForAdd {
+        name: "NAS".into(),
+        source: "PathProvider".into(),
+        credentials: None,
+        plugin: None,
+        library: Some("lib".into()),
+        path: "/backups".into(),
+        schedule: Some("0 2 * * *".into()),
+        filter: None,
+        last: None,
+        password: None,
+        max_versions: 2,
+        max_database_versions: 3,
+    };
+    assert_eq!(
+        to_json(&add),
+        json!({"name": "NAS", "source": "PathProvider", "library": "lib", "path": "/backups",
+            "schedule": "0 2 * * *", "maxVersions": 2, "maxDatabaseVersions": 3})
+    );
+    // The versions kept have defaults.
+    let read: BackupForAdd =
+        serde_json::from_value(json!({"name": "NAS", "source": "PathProvider", "path": "/b"}))
+            .unwrap();
+    assert_eq!((read.max_versions, read.max_database_versions), (1, 3));
+
+    // Only what changes is sent; a null schedule turns it off, an absent one keeps it.
+    let update = BackupForUpdate {
+        name: Some("Cloud".into()),
+        schedule: Some(None),
+        ..Default::default()
+    };
+    let expected = json!({"name": "Cloud", "schedule": null});
+    assert_eq!(to_json(&update), expected);
+    let read: BackupForUpdate = serde_json::from_value(expected).unwrap();
+    assert_eq!(read.schedule, Some(None));
+    let read: BackupForUpdate = serde_json::from_value(json!({"name": "Cloud"})).unwrap();
+    assert_eq!(read.schedule, None);
+}

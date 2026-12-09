@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.52.0]
+
+- Add `BackupForAdd` (`POST /backups`) and `BackupForUpdate` (`PATCH /backups/{id}`) in `domain::backup`, the bodies of the Redseat server's backup calls, moved from the server so the Rust client `redseat-api` can make them. The JSON the server reads is unchanged; both now leave out of the JSON what they do not set, and `BackupForUpdate::schedule` tells an absent schedule (kept) from `null` (turned off). Checked by `tests/api_types_json.rs`.
+
 ## [0.51.0]
 
 - Add `BookType` (`domain::book`): what a book is, `book`, `light_novel`, `comic`, `manga`, `manhwa`, `manhua`, `doujinshi`, or `Custom(String)` for any other value. Its JSON is a string, snake_case, read whatever its case (`"Manga"` is `manga`), as `SerieType`'s.

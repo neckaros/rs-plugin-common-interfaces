@@ -576,10 +576,23 @@ impl From<RsRequest> for MediaForUpdate {
             (None, value.season, value.episode)
         };
 
+        // `people` holds person ids (names go in `people_lookup`).
+        let add_people = value.people.clone().map(|people| {
+            people
+                .into_iter()
+                .map(|id| MediaItemReference {
+                    id,
+                    conf: Some(100),
+                })
+                .collect()
+        });
+
         MediaForUpdate {
             name: value.filename_or_extract_from_url(),
             mimetype: value.mime,
             description: value.description,
+            created: value.created,
+            add_people,
             ignore_origin_duplicate: value.ignore_origin_duplicate,
             size: value.size,
             // Use the new lookup fields for database text search
@@ -867,6 +880,26 @@ pub struct MediaFileQuery {
 #[cfg(test)]
 mod upload_tests {
     use super::*;
+
+    #[test]
+    fn a_request_keeps_its_people_and_date() {
+        let request = RsRequest {
+            url: "https://example.test/photo.jpg".into(),
+            people: Some(vec!["person-id".into()]),
+            created: Some(1_700_000_000_000),
+            ..Default::default()
+        };
+        let infos: MediaForUpdate = request.into();
+        assert_eq!(infos.created, Some(1_700_000_000_000));
+        let people = infos.add_people.unwrap();
+        assert_eq!(people.len(), 1);
+        assert_eq!(people[0].id, "person-id");
+        assert_eq!(people[0].conf, Some(100));
+
+        let bare: MediaForUpdate = RsRequest::default().into();
+        assert_eq!(bare.created, None);
+        assert_eq!(bare.add_people, None);
+    }
 
     #[test]
     fn convert_progress_serializes_upload_eta_field_name() {

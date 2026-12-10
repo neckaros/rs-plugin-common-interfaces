@@ -20,6 +20,7 @@ pub mod media_rating;
 pub mod movie;
 pub mod other_ids;
 pub mod person;
+pub mod person_follow;
 pub mod plugin;
 pub mod plugin_convert_queue;
 pub mod progress;

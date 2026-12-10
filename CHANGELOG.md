@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.56.0]
+
+- Add `person_follow`: `PersonFollow`, a person followed on a lookup plugin (the Redseat server checks it once a day and adds what is new, tagged with the person), `PersonFollowForAdd` (`POST /libraries/{id}/people/{person}/follows`) and the `person_follows` event, `PersonFollowsMessage` with `PersonFollowWithAction` (the medias a check added).
+
 ## [0.52.0]
 
 - Add `BackupForAdd` (`POST /backups`) and `BackupForUpdate` (`PATCH /backups/{id}`) in `domain::backup`, the bodies of the Redseat server's backup calls, moved from the server so the Rust client `redseat-api` can make them. The JSON the server reads is unchanged; both now leave out of the JSON what they do not set, and `BackupForUpdate::schedule` tells an absent schedule (kept) from `null` (turned off). Checked by `tests/api_types_json.rs`.

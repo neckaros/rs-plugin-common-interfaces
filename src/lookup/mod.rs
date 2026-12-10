@@ -10,6 +10,7 @@ use crate::domain::serie::Serie;
 use crate::domain::Relations;
 use crate::request::RsGroupDownload;
 use crate::request::RsRequest;
+use crate::url::RsLink;
 use crate::{CustomParamTypes, PluginCredential};
 use serde::{Deserialize, Serialize};
 use strum_macros::EnumString;
@@ -68,6 +69,9 @@ pub struct RsLookupTagFilter {
 pub struct RsLookupPerson {
     pub name: Option<String>,
     pub ids: Option<RsIds>,
+    /// The person's links (Instagram, X, ...), so a plugin can find media they posted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub socials: Option<Vec<RsLink>>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page_key: Option<String>,
@@ -337,6 +341,31 @@ pub struct RsLookupWrapper {
 #[cfg(test)]
 mod filter_tests {
     use super::*;
+
+    #[test]
+    fn person_query_carries_socials_only_when_set() {
+        let query = RsLookupQuery::Person(RsLookupPerson {
+            name: Some("Someone".into()),
+            socials: Some(vec![RsLink {
+                platform: "instagram".into(),
+                id: "someone".into(),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        });
+        let value = serde_json::to_value(&query).unwrap();
+        assert_eq!(value["person"]["socials"][0]["platform"], "instagram");
+        assert_eq!(value["person"]["socials"][0]["id"], "someone");
+        assert_eq!(
+            serde_json::from_value::<RsLookupQuery>(value).unwrap(),
+            query
+        );
+
+        let bare = serde_json::to_value(RsLookupQuery::Person(RsLookupPerson::default())).unwrap();
+        assert!(bare["person"].get("socials").is_none());
+        let old: RsLookupPerson = serde_json::from_str(r#"{"name":"Someone","ids":null}"#).unwrap();
+        assert_eq!(old.socials, None);
+    }
 
     #[test]
     fn title_filters_serialize_with_optional_person_role() {

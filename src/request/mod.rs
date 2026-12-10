@@ -227,6 +227,9 @@ pub struct RsRequest {
     pub origin_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// When the file was made (a post's date), in milliseconds since the epoch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<RsFileType>,
 

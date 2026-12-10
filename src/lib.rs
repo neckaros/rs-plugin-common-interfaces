@@ -59,6 +59,12 @@ pub struct PluginInformation {
     pub settings: Vec<CustomParam>,
 
     pub interface_version: u16,
+
+    /// How many instances of the plugin the server may run at the same time. The server
+    /// keeps the number within its own bounds and uses its default when `None`. `Some(1)`
+    /// runs calls one at a time, for a plugin whose service allows a single session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_instances: Option<u16>,
 }
 
 impl PluginInformation {
@@ -195,6 +201,20 @@ mod tests {
     use std::str::FromStr;
 
     use super::*;
+
+    #[test]
+    fn plugin_information_without_max_instances_still_parses() {
+        let infos: PluginInformation = serde_json::from_str(
+            r#"{"name":"p","capabilities":[],"publisher":"x","description":"d","version":1,"interfaceVersion":1}"#,
+        )
+        .unwrap();
+        assert_eq!(None, infos.max_instances);
+        assert!(!serde_json::to_string(&infos).unwrap().contains("maxInstances"));
+
+        let infos = PluginInformation { max_instances: Some(1), ..infos };
+        let json = serde_json::to_string(&infos).unwrap();
+        assert!(json.contains(r#""maxInstances":1"#));
+    }
 
     #[test]
     fn resolution_parsing() {

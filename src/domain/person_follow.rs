@@ -107,6 +107,10 @@ pub struct PersonQueued {
     /// A picture of it: an address of the plugin's site, which may expire.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail: Option<String>,
+    /// A picture of it that loads only with headers (see `RsRequest::thumbnail_request`),
+    /// when it has no `thumbnail`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_request: Option<RsRequest>,
     /// When it was posted or released (ms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date: Option<i64>,
@@ -227,6 +231,35 @@ mod tests {
         );
         assert_eq!(json["importing"], false);
         assert!(json.get("lastError").is_none());
+        assert!(json.get("thumbnailRequest").is_none());
+        assert!(json["content"]["requests"][0]
+            .get("thumbnailRequest")
+            .is_none());
+        assert_eq!(serde_json::from_value::<PersonQueued>(json).unwrap(), item);
+
+        // A picture that needs a referer: as a request, on the item and on the post's.
+        let thumbnail = RsRequest {
+            url: "https://images.example/th/a.jpg".into(),
+            referer: Some("https://site.example/".into()),
+            ..Default::default()
+        };
+        let item = PersonQueued {
+            thumbnail_request: Some(thumbnail.clone()),
+            content: PersonQueuedContent::Requests {
+                requests: vec![RsRequest {
+                    url: "https://images.example/a.jpg".into(),
+                    thumbnail_request: Some(Box::new(thumbnail)),
+                    ..Default::default()
+                }],
+            },
+            ..item
+        };
+        let json = serde_json::to_value(&item).unwrap();
+        assert_eq!(json["thumbnailRequest"]["referer"], "https://site.example/");
+        assert_eq!(
+            json["content"]["requests"][0]["thumbnailRequest"]["url"],
+            "https://images.example/th/a.jpg"
+        );
         assert_eq!(serde_json::from_value::<PersonQueued>(json).unwrap(), item);
 
         let book = PersonQueuedContent::Metadata {

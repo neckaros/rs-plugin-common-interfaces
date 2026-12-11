@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.58.0]
+
+- Add `thumbnail_request` to `RsRequest` (JSON `thumbnailRequest`): a thumbnail that loads only with headers (a referer, cookies), which a client can't send, so clients show it through the Redseat server (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`). A plugin sets it in place of `thumbnail_url`.
+- Add `thumbnail_request` to `PersonQueued`: the queued item's picture when it loads only that way.
+- New fields of `RsRequest` and `PersonQueued`, so the minor version changes. Left out of the JSON when not set.
+
 ## [0.57.0]
 
 - Add `PersonFollowMode` to `PersonFollow` and `PersonFollowForAdd`: `queue` ("Follow": what a check finds waits in the library's import queue) or `import` ("Auto import", what a follow made before the modes does). Following again on the same plugin keeps the follow, in the mode asked.

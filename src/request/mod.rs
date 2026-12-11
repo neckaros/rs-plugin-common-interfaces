@@ -223,6 +223,12 @@ pub struct RsRequest {
     // Download-specific fields
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thumbnail_url: Option<String>,
+    /// A thumbnail that loads only with headers (a referer, cookies), which a client
+    /// can't send: clients show it through the Redseat server
+    /// (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`). A plugin sets
+    /// it in place of `thumbnail_url`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_request: Option<Box<RsRequest>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

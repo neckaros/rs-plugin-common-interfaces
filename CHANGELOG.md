@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.57.0]
+
+- Add `PersonFollowMode` to `PersonFollow` and `PersonFollowForAdd`: `queue` ("Follow": what a check finds waits in the library's import queue) or `import` ("Auto import", what a follow made before the modes does). Following again on the same plugin keeps the follow, in the mode asked.
+- Add the people import queue: `PersonQueued` with `PersonQueuedContent` (a post's requests, or a book, movie or show found by a metadata source), `PersonQueueIds` (`POST /libraries/{id}/people/queue/import` and `/dismiss`) and the `person_queue` event, `PersonQueueMessage` with `PersonQueuedWithAction`.
+
 ## [0.56.0]
 
 - Add `person_follow`: `PersonFollow`, a person followed on a lookup plugin (the Redseat server checks it once a day and adds what is new, tagged with the person), `PersonFollowForAdd` (`POST /libraries/{id}/people/{person}/follows`) and the `person_follows` event, `PersonFollowsMessage` with `PersonFollowWithAction` (the medias a check added).

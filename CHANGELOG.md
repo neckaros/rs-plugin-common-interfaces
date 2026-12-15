@@ -2,9 +2,9 @@
 
 ## [0.58.0]
 
-- Add `thumbnail_request` to `RsRequest` (JSON `thumbnailRequest`): a thumbnail that loads only with headers (a referer, cookies), which a client can't send, so clients show it through the Redseat server (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`). A plugin sets it in place of `thumbnail_url`.
-- Add `thumbnail_request` to `PersonQueued`: the queued item's picture when it loads only that way.
-- New fields of `RsRequest` and `PersonQueued`, so the minor version changes. Left out of the JSON when not set.
+- Thumbnails are requests, so one that loads only with headers (a referer, cookies) can say so: `RsRequest::thumbnail_url` (a string) becomes `thumbnail` (`Option<Box<RsRequest>>`, JSON `thumbnail`), `RsGroupDownload::group_thumbnail_url` becomes `group_thumbnail` (JSON `groupThumbnail`), and `PersonQueued::thumbnail` becomes an `RsRequest`. A client loads a thumbnail's `url` directly, unless it needs headers (`RsRequest::needs_headers`), which a client can't send: then it shows it through the Redseat server (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`).
+- Add `RsRequest::from_url`, a plain request (a plain thumbnail), and `RsRequest::needs_headers`.
+- Breaking: the JSON of the thumbnails changes (`thumbnailUrl` and `groupThumbnailUrl` are no longer read or written), so plugins, servers and clients move to this version together.
 
 ## [0.57.0]
 

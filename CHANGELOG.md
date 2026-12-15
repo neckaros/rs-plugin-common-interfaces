@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.58.0]
+
+- Thumbnails are requests, so one that loads only with headers (a referer, cookies) can say so: `RsRequest::thumbnail_url` (a string) becomes `thumbnail` (`Option<Box<RsRequest>>`, JSON `thumbnail`), `RsGroupDownload::group_thumbnail_url` becomes `group_thumbnail` (JSON `groupThumbnail`), and `PersonQueued::thumbnail` becomes an `RsRequest`. A client loads a thumbnail's `url` directly, unless it needs headers (`RsRequest::needs_headers`), which a client can't send: then it shows it through the Redseat server (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`).
+- Add `RsRequest::from_url`, a plain request (a plain thumbnail), and `RsRequest::needs_headers`.
+- Breaking: the JSON of the thumbnails changes (`thumbnailUrl` and `groupThumbnailUrl` are no longer read or written), so plugins, servers and clients move to this version together.
+
 ## [0.57.0]
 
 - Add `PersonFollowMode` to `PersonFollow` and `PersonFollowForAdd`: `queue` ("Follow": what a check finds waits in the library's import queue) or `import` ("Auto import", what a follow made before the modes does). Following again on the same plugin keeps the follow, in the mode asked.

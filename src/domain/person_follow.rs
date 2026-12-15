@@ -104,9 +104,9 @@ pub struct PersonQueued {
     pub found: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// A picture of it: an address of the plugin's site, which may expire.
+    /// A picture of it, as `RsRequest::thumbnail`: on the plugin's site, it may expire.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thumbnail: Option<String>,
+    pub thumbnail: Option<RsRequest>,
     /// When it was posted or released (ms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date: Option<i64>,
@@ -227,6 +227,35 @@ mod tests {
         );
         assert_eq!(json["importing"], false);
         assert!(json.get("lastError").is_none());
+        assert!(json.get("thumbnail").is_none());
+        assert!(json["content"]["requests"][0].get("thumbnail").is_none());
+        assert_eq!(serde_json::from_value::<PersonQueued>(json).unwrap(), item);
+
+        // Thumbnails are requests: a plain one, and one that needs a referer.
+        let plain = RsRequest::from_url("https://images.example/a.jpg");
+        assert!(!plain.needs_headers());
+        let with_referer = RsRequest {
+            referer: Some("https://site.example/".into()),
+            ..RsRequest::from_url("https://images.example/th/b.jpg")
+        };
+        assert!(with_referer.needs_headers());
+        let item = PersonQueued {
+            thumbnail: Some(plain.clone()),
+            content: PersonQueuedContent::Requests {
+                requests: vec![RsRequest {
+                    url: "https://images.example/b.jpg".into(),
+                    thumbnail: Some(Box::new(with_referer)),
+                    ..Default::default()
+                }],
+            },
+            ..item
+        };
+        let json = serde_json::to_value(&item).unwrap();
+        assert_eq!(json["thumbnail"]["url"], "https://images.example/a.jpg");
+        assert_eq!(
+            json["content"]["requests"][0]["thumbnail"]["referer"],
+            "https://site.example/"
+        );
         assert_eq!(serde_json::from_value::<PersonQueued>(json).unwrap(), item);
 
         let book = PersonQueuedContent::Metadata {

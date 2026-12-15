@@ -221,8 +221,12 @@ pub struct RsRequest {
     pub ignore_origin_duplicate: bool,
 
     // Download-specific fields
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub thumbnail_url: Option<String>,
+    /// The thumbnail, as a request. A client loads its `url` directly, unless it needs
+    /// headers (a `referer`, `cookies` or `headers`), which a client can't send: then it
+    /// shows it through the Redseat server
+    /// (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<Box<RsRequest>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -243,6 +247,22 @@ pub struct RsRequest {
 }
 
 impl RsRequest {
+    /// A plain request for `url`: a thumbnail any client loads directly, for one.
+    pub fn from_url(url: impl Into<String>) -> Self {
+        Self {
+            url: url.into(),
+            ..Default::default()
+        }
+    }
+
+    /// Whether loading it needs headers a client can't send (a referer, cookies or
+    /// headers): then a client shows a thumbnail through the Redseat server.
+    pub fn needs_headers(&self) -> bool {
+        self.referer.is_some()
+            || self.cookies.as_ref().is_some_and(|c| !c.is_empty())
+            || self.headers.as_ref().is_some_and(|h| !h.is_empty())
+    }
+
     pub fn set_cookies(&mut self, cookies: Vec<RsCookie>) {
         let mut existing = if let Some(headers) = &self.headers {
             headers.to_owned()
@@ -472,8 +492,9 @@ pub struct RsGroupDownload {
     /// If true, all requests will be grouped into a single media item (album)
     #[serde(default)]
     pub group: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub group_thumbnail_url: Option<String>,
+    /// The group's thumbnail, as `RsRequest::thumbnail`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_thumbnail: Option<RsRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_filename: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

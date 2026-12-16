@@ -13,8 +13,8 @@ pub use lookup::{
     RsLookupSong, RsLookupSourceResult, RsLookupTagFilter, RsLookupWrapper,
 };
 pub use request::{
-    RsCookie, RsCookies, RsRequest, RsRequestFiles, RsRequestPluginRequest, RsRequestStatus,
-    RsRequireUser, RsUserAction,
+    RsCookie, RsCookies, RsManifestKind, RsRequest, RsRequestFiles, RsRequestManifest,
+    RsRequestPluginRequest, RsRequestStatus, RsRequireUser, RsUserAction,
 };
 pub use url::{RsLink, RsLinkType};
 

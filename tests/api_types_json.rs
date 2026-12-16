@@ -1039,6 +1039,38 @@ fn request_require_user_carries_its_action() {
 }
 
 #[test]
+fn request_manifest_json() {
+    use rs_plugin_common_interfaces::request::{RsManifestKind, RsRequestManifest};
+    let request = RsRequest {
+        url: "https://a.example/p/1/1.mp4".into(),
+        manifest: Some(RsRequestManifest {
+            kind: RsManifestKind::Dash,
+            data: Some("<MPD/>".into()),
+            fallback: Some("https://cdn.a.example/1.mp4".into()),
+        }),
+        ..Default::default()
+    };
+    let json = to_json(&request);
+    assert_eq!(
+        json["manifest"],
+        json!({"kind": "dash", "data": "<MPD/>", "fallback": "https://cdn.a.example/1.mp4"})
+    );
+    assert_eq!(serde_json::from_value::<RsRequest>(json).unwrap(), request);
+
+    // Only the kind is required; left out when not set.
+    let read: RsRequest = serde_json::from_value(json!({
+        "url": "https://a.example/v.m3u8",
+        "jsonBody": null,
+        "manifest": {"kind": "hls"}
+    }))
+    .unwrap();
+    let manifest = read.manifest.unwrap();
+    assert_eq!(manifest.kind, RsManifestKind::Hls);
+    assert_eq!((manifest.data, manifest.fallback), (None, None));
+    assert!(to_json(&RsRequest::default()).get("manifest").is_none());
+}
+
+#[test]
 fn media_readiness_json() {
     use rs_plugin_common_interfaces::domain::request_processing::MediaReadiness;
     assert_eq!(to_json(&MediaReadiness::Ready), json!({"state": "ready"}));

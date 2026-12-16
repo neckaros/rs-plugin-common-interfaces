@@ -1006,3 +1006,34 @@ fn backup_request_json() {
     let read: BackupForUpdate = serde_json::from_value(json!({"name": "Cloud"})).unwrap();
     assert_eq!(read.schedule, None);
 }
+
+#[test]
+fn request_require_user_carries_its_action() {
+    use rs_plugin_common_interfaces::request::{RsRequestStatus, RsRequireUser, RsUserAction};
+    let request = RsRequest {
+        url: "https://a.example/file/1".into(),
+        status: RsRequestStatus::RequireUser,
+        require_user: Some(RsRequireUser {
+            action: RsUserAction::Verify,
+            url: "https://a.example/".into(),
+        }),
+        ..Default::default()
+    };
+    let json = to_json(&request);
+    assert_eq!(json["status"], "requireUser");
+    assert_eq!(
+        json["requireUser"],
+        json!({"action": "verify", "url": "https://a.example/"})
+    );
+    assert_eq!(serde_json::from_value::<RsRequest>(json).unwrap(), request);
+
+    // Left out when not set; the removed statuses no longer read.
+    assert!(to_json(&RsRequest::default()).get("requireUser").is_none());
+    for removed in ["processed", "intermediate", "needParsing"] {
+        assert!(serde_json::from_value::<RsRequestStatus>(json!(removed)).is_err());
+    }
+    assert_eq!(
+        serde_json::from_value::<RsUserAction>(json!("browser")).unwrap(),
+        RsUserAction::Browser
+    );
+}

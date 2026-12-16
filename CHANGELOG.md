@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.59.0]
+
+- `RsRequestStatus` has one meaning per status, what reading the request takes next: `unprocessed` (the server's request plugins, then its fallback), `needFileSelection`, `requireAdd`, `requireUser` (new), `finalPrivate`, `finalPublic`. Breaking: `processed`, `intermediate` and `needParsing` are removed and no longer read; a page link handed to another plugin is `unprocessed`, and the server runs its plugins again while a plugin changes the link.
+- Add `RsRequest::require_user` (JSON `requireUser`), with `requireUser`: `RsRequireUser`, the action a person must take (`RsUserAction`: `verify`, an anti-bot check on a domain, the request is processed again once solved; `browser`, only the user's browser can get the file, the request stops there) and the URL to open.
+- `RsRequest::permanent` means only "the link stays valid and can be stored", checked only when the server stores a link (a virtual library).
+
 ## [0.58.0]
 
 - Thumbnails are requests, so one that loads only with headers (a referer, cookies) can say so: `RsRequest::thumbnail_url` (a string) becomes `thumbnail` (`Option<Box<RsRequest>>`, JSON `thumbnail`), `RsGroupDownload::group_thumbnail_url` becomes `group_thumbnail` (JSON `groupThumbnail`), and `PersonQueued::thumbnail` becomes an `RsRequest`. A client loads a thumbnail's `url` directly, unless it needs headers (`RsRequest::needs_headers`), which a client can't send: then it shows it through the Redseat server (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`).

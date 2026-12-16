@@ -14,6 +14,7 @@ pub use lookup::{
 };
 pub use request::{
     RsCookie, RsCookies, RsRequest, RsRequestFiles, RsRequestPluginRequest, RsRequestStatus,
+    RsRequireUser, RsUserAction,
 };
 pub use url::{RsLink, RsLinkType};
 

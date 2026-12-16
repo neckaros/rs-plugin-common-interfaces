@@ -1129,3 +1129,58 @@ fn a_refused_credential_and_the_libraries_needing_a_sign_in_json() {
     let read: ServerLibraryForRead = serde_json::from_value(json).unwrap();
     assert_eq!(read.sign_in, library.sign_in);
 }
+
+#[test]
+fn gallery_dl_sites_json() {
+    use rs_plugin_common_interfaces::domain::gallery_dl::{
+        GalleryDlCapability, GalleryDlLogin, GalleryDlSite,
+    };
+
+    let site = GalleryDlSite {
+        category: "twitter".into(),
+        name: "Twitter".into(),
+        domains: vec!["https://x.com/".into(), "https://twitter.com/".into()],
+        capabilities: vec![GalleryDlCapability {
+            label: "User Profiles".into(),
+            example: "https://x.com/USER".into(),
+        }],
+        login: GalleryDlLogin::Cookies,
+        credential_help: Some("https://docs.example/#cookies".into()),
+        plugin: Some("plugin-id".into()),
+    };
+    let json = json!({
+        "category": "twitter",
+        "name": "Twitter",
+        "domains": ["https://x.com/", "https://twitter.com/"],
+        "capabilities": [{"label": "User Profiles", "example": "https://x.com/USER"}],
+        "login": "cookies",
+        "credentialHelp": "https://docs.example/#cookies",
+        "plugin": "plugin-id"
+    });
+    assert_eq!(to_json(&site), json);
+    assert_eq!(serde_json::from_value::<GalleryDlSite>(json).unwrap(), site);
+
+    // A site not added, read without signing in: only its names and login.
+    let bare: GalleryDlSite =
+        serde_json::from_value(json!({"category": "bluesky", "name": "Bluesky"})).unwrap();
+    assert_eq!(bare.login, GalleryDlLogin::None);
+    assert_eq!(
+        to_json(&bare),
+        json!({"category": "bluesky", "name": "Bluesky", "login": "none"})
+    );
+
+    for (login, text) in [
+        (GalleryDlLogin::None, "none"),
+        (GalleryDlLogin::Cookies, "cookies"),
+        (GalleryDlLogin::Login, "login"),
+        (GalleryDlLogin::LoginRequired, "loginRequired"),
+        (GalleryDlLogin::ApiKey, "apiKey"),
+        (GalleryDlLogin::OAuth, "oauth"),
+    ] {
+        assert_eq!(to_json(&login), json!(text));
+        assert_eq!(
+            serde_json::from_value::<GalleryDlLogin>(json!(text)).unwrap(),
+            login
+        );
+    }
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.62.0]
+
+- Add `gallery_dl`: `GalleryDlSite`, a site gallery-dl can read, an entry of the Redseat server's list of gallery-dl sites (`GET /plugins/gallerydl/sites`): its `category` (gallery-dl's name for it, the plugin path `gallery-dl:{category}` once added), `name`, `domains` (its root URLs), `capabilities` (`GalleryDlCapability`, a kind of page with an example URL), `login` (`GalleryDlLogin`: `none`, `cookies`, `login`, `loginRequired`, `apiKey`, `oauth`), `credentialHelp` and `plugin` (the id of the plugin made when an admin added the site). Left out of the JSON when empty: `domains`, `capabilities`, `credentialHelp`, `plugin`.
+
 ## [0.61.0]
 
 - Add `Credential::refused` (ms since epoch) and `refused_reason` (JSON `refused`, `refusedReason`): a plugin refused the credential (it answered 401), so the Redseat server sends it to no plugin until it is changed. Left out of the JSON when not refused.

@@ -1058,3 +1058,74 @@ fn media_readiness_json() {
         require_add
     );
 }
+
+#[test]
+fn a_refused_credential_and_the_libraries_needing_a_sign_in_json() {
+    use rs_plugin_common_interfaces::domain::credential::Credential;
+    use rs_plugin_common_interfaces::domain::library::LibrarySignIn;
+    use rs_plugin_common_interfaces::domain::plugin::Plugin;
+    use rs_plugin_common_interfaces::{CredentialType, PluginInformation};
+
+    // Stored before the flag: still reads, and writes no flag.
+    let stored = json!({
+        "id": "c", "name": "Site", "source": "plugin:site.wasm", "type": {"type": "token"},
+        "login": null, "password": "secret", "settings": {}, "userRef": null,
+        "refreshToken": null, "expires": null
+    });
+    let credential: Credential = serde_json::from_value(stored.clone()).unwrap();
+    assert_eq!(credential.refused, None);
+    assert_eq!(to_json(&credential), stored);
+
+    let refused = Credential {
+        refused: Some(1_700_000_000_000),
+        refused_reason: Some("session ended".into()),
+        ..credential
+    };
+    let json = to_json(&refused);
+    assert_eq!(json["refused"], 1_700_000_000_000i64);
+    assert_eq!(json["refusedReason"], "session ended");
+
+    let cookies = CredentialType::Cookies {
+        url: "https://site.example/login".into(),
+    };
+    assert_eq!(
+        to_json(&cookies),
+        json!({"type": "cookies", "url": "https://site.example/login"})
+    );
+    assert_eq!(
+        serde_json::from_value::<CredentialType>(to_json(&cookies)).unwrap(),
+        cookies
+    );
+    assert_eq!(cookies.to_string(), "cookies");
+
+    let infos: PluginInformation = serde_json::from_value(json!({
+        "name": "p", "capabilities": [], "publisher": "x", "description": "d",
+        "version": 1, "interfaceVersion": 1, "credentialHelp": "Copy the session cookie"
+    }))
+    .unwrap();
+    assert_eq!(
+        infos.credential_help.as_deref(),
+        Some("Copy the session cookie")
+    );
+    assert!(to_json(&PluginInformation::default())
+        .get("credentialHelp")
+        .is_none());
+    assert!(to_json(&Plugin::default()).get("credentialHelp").is_none());
+
+    let mut library: ServerLibraryForRead =
+        serde_json::from_value(json!({"id": "l", "name": "Photos", "type": "photos"})).unwrap();
+    assert!(library.sign_in.is_empty());
+    assert!(to_json(&library).get("signIn").is_none());
+    library.sign_in = vec![LibrarySignIn {
+        plugin: "plugin-id".into(),
+        name: "Site".into(),
+        since: 5,
+    }];
+    let json = to_json(&library);
+    assert_eq!(
+        json["signIn"],
+        json!([{"plugin": "plugin-id", "name": "Site", "since": 5}])
+    );
+    let read: ServerLibraryForRead = serde_json::from_value(json).unwrap();
+    assert_eq!(read.sign_in, library.sign_in);
+}

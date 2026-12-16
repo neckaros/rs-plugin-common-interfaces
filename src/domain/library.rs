@@ -580,6 +580,24 @@ pub struct ServerLibraryForRead {
 
     #[serde(default)]
     pub hidden: bool,
+
+    /// Plugins of the library whose credential was refused: someone has to sign in
+    /// again before they are used. Empty when none.
+    #[serde(default, rename = "signIn", skip_serializing_if = "Vec::is_empty")]
+    pub sign_in: Vec<LibrarySignIn>,
+}
+
+/// A plugin of a library whose credential a plugin refused: it is not used until
+/// an admin signs in again (changes the credential).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LibrarySignIn {
+    /// The plugin's id.
+    pub plugin: String,
+    /// The plugin's name.
+    pub name: String,
+    /// Since when (ms since epoch).
+    pub since: i64,
 }
 
 impl From<ServerLibrary> for ServerLibraryForRead {
@@ -595,6 +613,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             roles: None,
             password_protected: lib.password.is_some(),
             hidden: lib.hidden,
+            sign_in: vec![],
         }
     }
 }

@@ -52,6 +52,10 @@ pub struct PluginInformation {
     pub publisher: String,
     pub description: String,
     pub credential_kind: Option<CredentialType>,
+    /// What the user does to connect the plugin's credential, shown with the
+    /// credential's form: which cookie to copy, where to find a token.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credential_help: Option<String>,
     pub repo: Option<String>,
     pub oauth_url: Option<String>,
     pub version: u16,
@@ -112,6 +116,13 @@ pub enum CredentialType {
     Password,
     Oauth {
         /// Oauth url to get code from user; use #redirecturi# in the url
+        url: String,
+    },
+    /// The cookies of a browser signed in to the site. The credential's `password`
+    /// holds them as Netscape cookies.txt text, and `settings.userAgent` the user
+    /// agent of the browser they came from.
+    Cookies {
+        /// The site's sign-in page, where the user signs in before copying them.
         url: String,
     },
     #[default]

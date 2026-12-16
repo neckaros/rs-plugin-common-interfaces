@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.0]
+
+- Add `Credential::refused` (ms since epoch) and `refused_reason` (JSON `refused`, `refusedReason`): a plugin refused the credential (it answered 401), so the Redseat server sends it to no plugin until it is changed. Left out of the JSON when not refused.
+- Add `ServerLibraryForRead::sign_in` (JSON `signIn`), `LibrarySignIn` (`plugin`, `name`, `since`): the plugins of a library whose credential was refused, for a library user who can't read credentials. Left out when empty.
+- Add `CredentialType::Cookies { url }`: the cookies of a browser signed in to the site (`url`, its sign-in page), held by the credential's `password` as Netscape cookies.txt text, with the browser's user agent in `settings.userAgent`. Breaking for an exhaustive `match` on `CredentialType`.
+- Add `PluginInformation::credential_help` and `Plugin::credential_help` (JSON `credentialHelp`): what the user does to connect the plugin's credential.
+
 ## [0.59.0]
 
 - `RsRequestStatus` has one meaning per status, what reading the request takes next: `unprocessed` (the server's request plugins, then its fallback), `needFileSelection`, `requireAdd`, `requireUser` (new), `finalPrivate`, `finalPublic`. Breaking: `processed`, `intermediate` and `needParsing` are removed and no longer read; a page link handed to another plugin is `unprocessed`, and the server runs its plugins again while a plugin changes the link.

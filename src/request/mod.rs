@@ -148,6 +148,11 @@ impl RsCookies for Vec<RsCookie> {
 #[serde(rename_all = "camelCase")]
 pub struct RsRequest {
     pub upload_id: Option<String>,
+    /// The id the media will have once downloaded into a library: the server sets it
+    /// when it accepts the download (a client's is replaced), answers it at once, and
+    /// gives it on every progress event of the download (`RsProgress::media`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_id: Option<String>,
     pub url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mime: Option<String>,

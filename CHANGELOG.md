@@ -4,6 +4,7 @@
 
 - `RsRequestStatus` has one meaning per status, what reading the request takes next: `unprocessed` (the server's request plugins, then its fallback), `needFileSelection`, `requireAdd`, `requireUser` (new), `finalPrivate`, `finalPublic`. Breaking: `processed`, `intermediate` and `needParsing` are removed and no longer read; a page link handed to another plugin is `unprocessed`, and the server runs its plugins again while a plugin changes the link.
 - Add `RsRequest::require_user` (JSON `requireUser`), with `requireUser`: `RsRequireUser`, the action a person must take (`RsUserAction`: `verify`, an anti-bot check on a domain, the request is processed again once solved; `browser`, only the user's browser can get the file, the request stops there) and the URL to open.
+- Add `MediaReadiness` (`domain::request_processing`): whether a media can be read now, `ready`, `requireAdd` or `requireUser` (with the request), or `preparing` (with its `RsRequestProcessing`); the answer of the Redseat server's `GET /libraries/{id}/medias/{media}/readiness` and the body of the 409 a read of a media that isn't ready answers.
 - `RsRequest::permanent` means only "the link stays valid and can be stored", checked only when the server stores a link (a virtual library).
 
 ## [0.58.0]

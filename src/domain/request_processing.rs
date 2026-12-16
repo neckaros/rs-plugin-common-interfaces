@@ -63,3 +63,27 @@ pub struct RequestProcessingWithAction {
     pub action: ElementAction,
     pub processing: RsRequestProcessing,
 }
+
+/// Whether a media can be read now: the answer of
+/// `GET /libraries/{id}/medias/{media}/readiness`, and the body of the `409` a read of
+/// a media that isn't ready answers. Only a virtual library's media (a stored link) can
+/// be other than ready. Asking starts nothing.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum MediaReadiness {
+    Ready,
+    /// A service must fetch it first. Prepare sends `request` (it names its plugin) to
+    /// `POST /libraries/{id}/plugins/requests/add` with the media as `mediaRef`.
+    RequireAdd {
+        request: RsRequest,
+    },
+    /// A person must act first: `request.require_user` says what to do.
+    RequireUser {
+        request: RsRequest,
+    },
+    /// Being prepared (Prepare was chosen): the add's progress, updated by the
+    /// `request_processing` events; deleted once the media is ready.
+    Preparing {
+        processing: RsRequestProcessing,
+    },
+}

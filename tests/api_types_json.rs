@@ -1037,3 +1037,24 @@ fn request_require_user_carries_its_action() {
         RsUserAction::Browser
     );
 }
+
+#[test]
+fn media_readiness_json() {
+    use rs_plugin_common_interfaces::domain::request_processing::MediaReadiness;
+    assert_eq!(to_json(&MediaReadiness::Ready), json!({"state": "ready"}));
+    let require_add = MediaReadiness::RequireAdd {
+        request: RsRequest {
+            url: "magnet:?xt=urn:btih:a".into(),
+            plugin_id: Some("p".into()),
+            permanent: true,
+            ..Default::default()
+        },
+    };
+    let json = to_json(&require_add);
+    assert_eq!(json["state"], "requireAdd");
+    assert_eq!(json["request"]["pluginId"], "p");
+    assert_eq!(
+        serde_json::from_value::<MediaReadiness>(json).unwrap(),
+        require_add
+    );
+}

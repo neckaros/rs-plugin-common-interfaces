@@ -31,6 +31,10 @@ pub struct Plugin {
     pub version: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub credential_type: Option<CredentialType>,
+    /// What the user does to connect the plugin's credential (the plugin's
+    /// `credential_help`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credential_help: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub params: Vec<CustomParam>,
 }

@@ -17,6 +17,13 @@ pub struct Credential {
     pub user_ref: Option<String>,
     pub refresh_token: Option<String>,
     pub expires: Option<i64>,
+    /// When a plugin refused the credential (ms since epoch): it answered 401. The
+    /// server sends it to no plugin until the credential is changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<i64>,
+    /// Why: the plugin's message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused_reason: Option<String>,
 }
 
 impl From<Credential> for PluginCredential {

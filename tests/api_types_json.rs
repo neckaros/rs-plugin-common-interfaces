@@ -1006,3 +1006,55 @@ fn backup_request_json() {
     let read: BackupForUpdate = serde_json::from_value(json!({"name": "Cloud"})).unwrap();
     assert_eq!(read.schedule, None);
 }
+
+#[test]
+fn request_require_user_carries_its_action() {
+    use rs_plugin_common_interfaces::request::{RsRequestStatus, RsRequireUser, RsUserAction};
+    let request = RsRequest {
+        url: "https://a.example/file/1".into(),
+        status: RsRequestStatus::RequireUser,
+        require_user: Some(RsRequireUser {
+            action: RsUserAction::Verify,
+            url: "https://a.example/".into(),
+        }),
+        ..Default::default()
+    };
+    let json = to_json(&request);
+    assert_eq!(json["status"], "requireUser");
+    assert_eq!(
+        json["requireUser"],
+        json!({"action": "verify", "url": "https://a.example/"})
+    );
+    assert_eq!(serde_json::from_value::<RsRequest>(json).unwrap(), request);
+
+    // Left out when not set; the removed statuses no longer read.
+    assert!(to_json(&RsRequest::default()).get("requireUser").is_none());
+    for removed in ["processed", "intermediate", "needParsing"] {
+        assert!(serde_json::from_value::<RsRequestStatus>(json!(removed)).is_err());
+    }
+    assert_eq!(
+        serde_json::from_value::<RsUserAction>(json!("browser")).unwrap(),
+        RsUserAction::Browser
+    );
+}
+
+#[test]
+fn media_readiness_json() {
+    use rs_plugin_common_interfaces::domain::request_processing::MediaReadiness;
+    assert_eq!(to_json(&MediaReadiness::Ready), json!({"state": "ready"}));
+    let require_add = MediaReadiness::RequireAdd {
+        request: RsRequest {
+            url: "magnet:?xt=urn:btih:a".into(),
+            plugin_id: Some("p".into()),
+            permanent: true,
+            ..Default::default()
+        },
+    };
+    let json = to_json(&require_add);
+    assert_eq!(json["state"], "requireAdd");
+    assert_eq!(json["request"]["pluginId"], "p");
+    assert_eq!(
+        serde_json::from_value::<MediaReadiness>(json).unwrap(),
+        require_add
+    );
+}

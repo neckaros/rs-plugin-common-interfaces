@@ -162,10 +162,15 @@ pub struct RsRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plugin_name: Option<String>,
 
-    /// If true this request can be saved for later use and will remain valid
-    /// If Permanent is true but status is intermediate the process will go through request plugins to try to get a permanant link
+    /// The link stays valid and can be stored: true for a page link or a magnet, false for
+    /// a signed or expiring file link, or a search result's token link. Checked only when
+    /// the server stores a link (a virtual library); a plugin that can turn its links into
+    /// permanent ones implements `request_permanent`.
     #[serde(default)]
     pub permanent: bool,
+    /// With [`RsRequestStatus::RequireUser`]: what a person must do, and where.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_user: Option<RsRequireUser>,
     /// If true can be played/downloaded instantly (streamable link, no need to add to service first)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instant: Option<bool>,
@@ -374,25 +379,47 @@ impl RsRequest {
 #[serde(rename_all = "camelCase")]
 #[strum(serialize_all = "camelCase")]
 pub enum RsRequestStatus {
-    /// No plugin yet processed this request
+    /// Not readable yet. The server reads it: its request plugins (again while a plugin
+    /// changes the link), then its fallback (a page goes to yt-dlp, a direct file is
+    /// final). A page link a plugin hands to another plugin is `unprocessed`.
     #[default]
     Unprocessed,
-    /// All plugin processed but with no result
-    Processed,
-    ///if remain in this state after all plugin it will go through YtDl to try to extract medias
-    NeedParsing,
-    /// Link can be processed but first need to be added to the service and downloaded
-    ///   -First call this plugin again with `add` method
-    ///   -Check status and once ready call `process` again
-    RequireAdd,
-    /// Modified but need a second pass of plugins
-    Intermediate,
-    /// Multiple files found, current plugin need to be recalled with a `selected_file``
+    /// Several files, one must be picked: the app (best file, or the user) sets
+    /// `selected_file` to one of the `files`, then the same plugin processes it again.
     NeedFileSelection,
-    /// `url` is ready but should be proxied by the server as it contains sensitive informations (like token)
+    /// A service must fetch it first (takes time, may use a slot). The user chooses; then
+    /// the plugin's `request_add`, its progress, and `process` again once ready.
+    RequireAdd,
+    /// A person must act first: `require_user` says what to do and where. The user
+    /// chooses; the app does the action.
+    RequireUser,
+    /// Readable, only through the server: the `url` or its `referer`, `cookies` or
+    /// `headers` must not reach a user (a token in the URL, for one). The server streams it.
     FinalPrivate,
-    /// `url` is ready and can be directly sent to _any_ user directly (using redirect)
+    /// Readable by anyone: the server can redirect a user to `url`.
     FinalPublic,
+}
+
+/// What a person must do before a [`RsRequestStatus::RequireUser`] request can be read,
+/// and the URL to open for it.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RsRequireUser {
+    pub action: RsUserAction,
+    /// The page to open for `action`.
+    pub url: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, strum_macros::Display, EnumString)]
+#[serde(rename_all = "camelCase")]
+#[strum(serialize_all = "camelCase")]
+pub enum RsUserAction {
+    /// An anti-bot check on the URL's domain. Once the user has solved it, the same
+    /// request is processed again.
+    Verify,
+    /// Only the user's own browser can get the file (a login, a site that blocks servers).
+    /// The app opens the URL in the user's browser; the request stops there.
+    Browser,
 }
 
 #[derive(

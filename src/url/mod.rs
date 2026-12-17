@@ -16,8 +16,13 @@ pub struct RsLink {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// The account that posted it, by its id on the platform (its handle).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user: Option<String>,
+    /// The name that account shows, when it is known: a client can offer to make a person
+    /// of it. Never an id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plugin: Option<String>,
 }
@@ -45,6 +50,7 @@ impl From<(String, String)> for RsLink {
             id,
             file: None,
             user: None,
+            user_name: None,
             plugin: None,
         }
     }
@@ -70,5 +76,29 @@ impl ToRsLinks for Option<HashMap<String, Option<String>>> {
             Some(map) => map.to_rs_links(),
             None => Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_link_keeps_the_name_of_its_account_when_known() {
+        let link = RsLink {
+            platform: "site".into(),
+            kind: Some(RsLinkType::Post),
+            id: "1".into(),
+            user: Some("alice".into()),
+            user_name: Some("Alice A.".into()),
+            ..Default::default()
+        };
+        let value = serde_json::to_value(&link).unwrap();
+        assert_eq!(value["user"], "alice");
+        assert_eq!(value["user_name"], "Alice A.");
+        assert_eq!(serde_json::from_value::<RsLink>(value).unwrap(), link);
+
+        let bare = serde_json::to_value(RsLink::default()).unwrap();
+        assert!(bare.get("user_name").is_none());
     }
 }

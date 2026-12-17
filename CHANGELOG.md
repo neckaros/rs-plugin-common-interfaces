@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.66.0]
+
+- Add `RsLink::user_name` (JSON `user_name`): the name the account that posted a media shows, next to its id `user`, when it is known. The Redseat server keeps it in a media's origin, so a client can offer to make a person of the account later. Left out of the JSON when not set. Breaking for a struct literal of `RsLink` without `..Default::default()`.
+
 ## [0.65.0]
 
 - Add `RsGroupDownload::in_library` (JSON `inLibrary`): of the medias of a person found online, the library already has this one, so a client shows it as added. Set by the Redseat server in its answer, never by a plugin. Left out of the JSON when false. Breaking for a struct literal of `RsGroupDownload` without `..Default::default()`.

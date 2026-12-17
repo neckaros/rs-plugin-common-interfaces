@@ -241,6 +241,11 @@ pub struct RsRequest {
     /// (`GET /libraries/{id}/plugins/requests/thumbnail?request={JSON}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail: Option<Box<RsRequest>>,
+    /// Of a thumbnail: the id of the small copy of it the Redseat server keeps, set by
+    /// the server. Then a client shows it through the server, sending the thumbnail as
+    /// it is: the copy answers even once `url` has expired.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_picture: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

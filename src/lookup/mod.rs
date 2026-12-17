@@ -289,6 +289,10 @@ pub struct SseLookupSearchEvent {
     /// Send it back, with this source alone, for the source's next results.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_page_key: Option<String>,
+    /// When the source was read (ms), from a server that keeps its results for a while
+    /// (a person's medias): `refresh=true` in the query reads the source again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked: Option<i64>,
 }
 
 impl SseLookupSearchEvent {
@@ -318,6 +322,7 @@ impl SseLookupSearchEvent {
             results,
             downloads,
             next_page_key,
+            checked: None,
         }
     }
 }

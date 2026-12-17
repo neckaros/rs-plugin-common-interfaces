@@ -6,6 +6,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - src/**
+      - tests/**
       - .github/workflows/publish.yml
   push:
     branches:
@@ -14,6 +15,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - src/**
+      - tests/**
       - .github/workflows/publish.yml
   workflow_dispatch:
 
@@ -24,6 +26,8 @@ jobs:
   test:
     name: Test crate
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -31,10 +35,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Cache build
         uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Test all features
         run: cargo test --all-features --locked
       - name: Verify package contents
         run: cargo publish --dry-run --all-features --locked
+      - name: Clean crate artifacts from cache
+        run: rm -rf target/debug/build/rs-plugin-common-interfaces target/package
 
   publish:
     name: Publish new version
@@ -78,7 +87,7 @@ jobs:
         uses: rust-lang/crates-io-auth-action@v1
       - name: Publish to crates.io
         if: steps.version.outputs.published == 'false'
-        run: cargo publish --all-features --locked
+        run: cargo publish --all-features --locked --no-verify
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
       - name: Report existing version

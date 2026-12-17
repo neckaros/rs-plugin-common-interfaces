@@ -601,6 +601,31 @@ fn search_result_group_json() {
 }
 
 #[test]
+fn what_the_library_has_and_how_many_files_a_post_has() {
+    let new = RsGroupDownload::default();
+    assert!(to_json(&new).get("inLibrary").is_none());
+    let added = RsGroupDownload {
+        in_library: true,
+        ..Default::default()
+    };
+    let json = to_json(&added);
+    assert_eq!(json["inLibrary"], true);
+    assert_eq!(
+        serde_json::from_value::<RsGroupDownload>(json).unwrap(),
+        added
+    );
+    let older: RsGroupDownload = serde_json::from_str(r#"{"requests": []}"#).unwrap();
+    assert!(!older.in_library);
+
+    let album = RsRequest {
+        file_count: Some(3),
+        ..Default::default()
+    };
+    assert_eq!(to_json(&album)["fileCount"], 3);
+    assert!(to_json(&RsRequest::default()).get("fileCount").is_none());
+}
+
+#[test]
 fn sse_lookup_search_event_json() {
     let request = |url: &str| RsRequest {
         url: url.into(),

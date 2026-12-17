@@ -191,6 +191,10 @@ pub struct RsRequest {
     /// some downloader like YTDL require detailed cookies. You can create Header equivalent  with `headers` fn on the vector
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cookies: Option<Vec<RsCookie>>,
+    /// A video read from a streaming manifest (DASH or HLS) by the server's yt-dlp,
+    /// instead of opening `url`; with the request's `headers`, `cookies` and `referer`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manifest: Option<RsRequestManifest>,
     /// If must choose between multiple files. Recall plugin with a `selected_file` containing one of the name in this list to get link
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<RsRequestFiles>>,
@@ -271,6 +275,17 @@ impl RsRequest {
         self.referer.is_some()
             || self.cookies.as_ref().is_some_and(|c| !c.is_empty())
             || self.headers.as_ref().is_some_and(|h| !h.is_empty())
+    }
+
+    /// The request of its manifest's fallback file: the same request (headers, cookies,
+    /// names) for the `fallback` link, without the manifest. `None` without one.
+    pub fn manifest_fallback(&self) -> Option<RsRequest> {
+        let url = self.manifest.as_ref()?.fallback.clone()?;
+        Some(RsRequest {
+            url,
+            manifest: None,
+            ..self.clone()
+        })
     }
 
     pub fn set_cookies(&mut self, cookies: Vec<RsCookie>) {
@@ -425,6 +440,35 @@ pub enum RsUserAction {
     /// Only the user's own browser can get the file (a login, a site that blocks servers).
     /// The app opens the URL in the user's browser; the request stops there.
     Browser,
+}
+
+/// The streaming manifest of a video ([`RsRequest::manifest`]), read by the server's
+/// yt-dlp.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RsRequestManifest {
+    pub kind: RsManifestKind,
+    /// The manifest itself (the MPD XML or the M3U8 text): the request's `url` is then
+    /// only a name, never opened, and the links in it must be absolute (`http(s)`).
+    /// Absent: the request's `url` is the manifest's own link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<String>,
+    /// A plain file link, read instead (with the same headers and cookies) when reading
+    /// the manifest fails: [`RsRequest::manifest_fallback`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback: Option<String>,
+}
+
+#[derive(
+    Debug, Serialize, Deserialize, Clone, Copy, PartialEq, strum_macros::Display, EnumString,
+)]
+#[serde(rename_all = "camelCase")]
+#[strum(serialize_all = "camelCase")]
+pub enum RsManifestKind {
+    /// An MPEG-DASH manifest (MPD).
+    Dash,
+    /// An HLS playlist (M3U8).
+    Hls,
 }
 
 #[derive(
@@ -731,6 +775,31 @@ mod tests {
         assert_eq!(req.video_format.unwrap(), RsVideoFormat::Mkv);
         assert_eq!(req.audio.unwrap().len(), 1);
         Ok(())
+    }
+
+    #[test]
+    fn manifest_fallback_is_the_same_request_for_the_fallback_link() {
+        let request = RsRequest {
+            url: "https://a.example/p/1/1.mp4".into(),
+            headers: Some(vec![("User-Agent".into(), "Mozilla/5.0".into())]),
+            filename: Some("1.mp4".into()),
+            manifest: Some(RsRequestManifest {
+                kind: RsManifestKind::Dash,
+                data: Some("<MPD/>".into()),
+                fallback: Some("https://cdn.a.example/1.mp4".into()),
+            }),
+            ..Default::default()
+        };
+        let fallback = request.manifest_fallback().expect("a fallback");
+        assert_eq!(fallback.url, "https://cdn.a.example/1.mp4");
+        assert_eq!(fallback.manifest, None);
+        assert_eq!(fallback.headers, request.headers);
+        assert_eq!(fallback.filename, request.filename);
+
+        let mut without = request.clone();
+        without.manifest.as_mut().unwrap().fallback = None;
+        assert_eq!(without.manifest_fallback(), None);
+        assert_eq!(RsRequest::default().manifest_fallback(), None);
     }
 
     #[test]

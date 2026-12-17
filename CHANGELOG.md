@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.63.0]
+
+- Add `RsRequest::manifest` (JSON `manifest`), `RsRequestManifest` and `RsManifestKind` (`dash`, `hls`): a video the Redseat server reads from a streaming manifest with yt-dlp instead of opening the request's `url`, with the request's headers and cookies. `data` holds the manifest itself (the `url` is then only a name, never opened, and the manifest's links must be absolute `http(s)`); without it the `url` is the manifest's link. `fallback`, a plain file link read instead when reading the manifest fails (`RsRequest::manifest_fallback`). Left out of the JSON when not set. Breaking for a struct literal of `RsRequest` without `..Default::default()`.
+
 ## [0.62.0]
 
 - Add `gallery_dl`: `GalleryDlSite`, a site gallery-dl can read, an entry of the Redseat server's list of gallery-dl sites (`GET /plugins/gallerydl/sites`): its `category` (gallery-dl's name for it, the plugin path `gallery-dl:{category}` once added), `name`, `domains` (its root URLs), `capabilities` (`GalleryDlCapability`, a kind of page with an example URL), `login` (`GalleryDlLogin`: `none`, `cookies`, `login`, `loginRequired`, `apiKey`, `oauth`), `credentialHelp` and `plugin` (the id of the plugin made when an admin added the site). Left out of the JSON when empty: `domains`, `capabilities`, `credentialHelp`, `plugin`.

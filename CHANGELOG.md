@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.64.0]
+
+- Add `SseLookupSearchEvent::checked` (JSON `checked`, ms): when the source was read, from a server that keeps a source's results for a while (the medias of a person found online); `refresh=true` in the query reads it again. Left out of the JSON when not set. Breaking for a struct literal of `SseLookupSearchEvent`.
+- Add `RsRequest::saved_picture` (JSON `savedPicture`): of a thumbnail, the id of the small copy of it the Redseat server keeps. A client then shows the thumbnail through the server, sending it as it is, so it still shows once its link has expired. Left out of the JSON when not set. Breaking for a struct literal of `RsRequest` without `..Default::default()`.
+
 ## [0.63.0]
 
 - Add `RsRequest::manifest` (JSON `manifest`), `RsRequestManifest` and `RsManifestKind` (`dash`, `hls`): a video the Redseat server reads from a streaming manifest with yt-dlp instead of opening the request's `url`, with the request's headers and cookies. `data` holds the manifest itself (the `url` is then only a name, never opened, and the manifest's links must be absolute `http(s)`); without it the `url` is the manifest's link. `fallback`, a plain file link read instead when reading the manifest fails (`RsRequest::manifest_fallback`). Left out of the JSON when not set. Breaking for a struct literal of `RsRequest` without `..Default::default()`.

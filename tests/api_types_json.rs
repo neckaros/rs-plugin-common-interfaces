@@ -680,6 +680,24 @@ fn sse_lookup_search_event_json() {
     assert_eq!(event.results[0].request.url, "https://e.com/alien.mkv");
     assert_eq!(event.results[0].match_type, None);
     assert!(event.downloads.is_empty());
+    assert_eq!(event.checked, None);
+    assert!(to_json(&event).get("checked").is_none());
+
+    // A source whose results the server keeps, with a thumbnail it has a copy of.
+    let wire = json!({
+        "url": "https://e.com/p/1",
+        "thumbnail": {"url": "https://e.com/1.jpg?expires=1", "savedPicture": "abc"}
+    });
+    let request: RsRequest = serde_json::from_value(wire).unwrap();
+    let thumbnail = request.thumbnail.as_deref().unwrap();
+    assert_eq!(thumbnail.saved_picture.as_deref(), Some("abc"));
+    assert_eq!(to_json(&request)["thumbnail"]["savedPicture"], "abc");
+    assert!(to_json(&request).get("savedPicture").is_none());
+    let event = SseLookupSearchEvent {
+        checked: Some(1_700_000_000_000),
+        ..event
+    };
+    assert_eq!(to_json(&event)["checked"], 1_700_000_000_000_i64);
 }
 
 #[test]

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.65.0]
+
+- Add `RsGroupDownload::in_library` (JSON `inLibrary`): of the medias of a person found online, the library already has this one, so a client shows it as added. Set by the Redseat server in its answer, never by a plugin. Left out of the JSON when false. Breaking for a struct literal of `RsGroupDownload` without `..Default::default()`.
+- Add `RsRequest::file_count` (JSON `fileCount`): how many files a request has, when its source knows it without listing them in `files` (a post of several photos). Left out of the JSON when not set. Breaking for a struct literal of `RsRequest` without `..Default::default()`.
+
 ## [0.64.0]
 
 - Add `SseLookupSearchEvent::checked` (JSON `checked`, ms): when the source was read, from a server that keeps a source's results for a while (the medias of a person found online); `refresh=true` in the query reads it again. Left out of the JSON when not set. Breaking for a struct literal of `SseLookupSearchEvent`.

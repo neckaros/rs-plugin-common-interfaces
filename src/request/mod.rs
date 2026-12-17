@@ -198,6 +198,10 @@ pub struct RsRequest {
     /// If must choose between multiple files. Recall plugin with a `selected_file` containing one of the name in this list to get link
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<RsRequestFiles>>,
+    /// How many files it has, when its source knows it without listing them in `files` (a
+    /// post of several photos, found online).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_count: Option<u32>,
     /// one of the `files` selected for download
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected_file: Option<String>,
@@ -587,6 +591,12 @@ pub struct RsGroupDownload {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub match_type: Option<RsLookupMatchType>,
+
+    /// Of a person's medias found online: the library already has it (every file of it,
+    /// when the source says how many). Set by the Redseat server in its answer, never by
+    /// a plugin.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_library: bool,
 }
 
 /// Status of a processing task added via request_add

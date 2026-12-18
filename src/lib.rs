@@ -79,6 +79,34 @@ pub struct PluginInformation {
     /// through `rs_http_request` (see [`http`]). The plugin never sees the session.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub domains: Vec<String>,
+
+    /// Whether the plugin's site wants the user signed in, through a session stored for
+    /// one of its `domains` (an app's sign-in window on the site). Left out of the JSON
+    /// when `None`.
+    #[serde(default, skip_serializing_if = "PluginSignIn::is_none")]
+    pub sign_in: PluginSignIn,
+}
+
+/// How much a plugin needs the user signed in on its site, through a session stored for
+/// one of its domains. A credential the plugin asks for is told by
+/// [`PluginInformation::credential_kind`] instead.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum PluginSignIn {
+    /// No account: the site is read without signing in (its domains may still get the
+    /// session of an anti-bot check).
+    #[default]
+    None,
+    /// Signed in, the site shows more.
+    Optional,
+    /// The site is read only signed in: an app shows its Sign in by default.
+    Required,
+}
+
+impl PluginSignIn {
+    pub fn is_none(&self) -> bool {
+        *self == Self::None
+    }
 }
 
 impl PluginInformation {
@@ -235,6 +263,22 @@ mod tests {
         let infos = PluginInformation { max_instances: Some(1), ..infos };
         let json = serde_json::to_string(&infos).unwrap();
         assert!(json.contains(r#""maxInstances":1"#));
+    }
+
+    #[test]
+    fn plugin_information_says_how_much_it_needs_a_sign_in() {
+        let infos: PluginInformation = serde_json::from_str(
+            r#"{"name":"p","capabilities":[],"publisher":"x","description":"d","version":1,"interfaceVersion":1}"#,
+        )
+        .unwrap();
+        assert_eq!(infos.sign_in, PluginSignIn::None);
+        assert!(!serde_json::to_string(&infos).unwrap().contains("signIn"));
+        let infos = PluginInformation {
+            sign_in: PluginSignIn::Required,
+            ..infos
+        };
+        let json = serde_json::to_string(&infos).unwrap();
+        assert!(json.contains(r#""signIn":"required""#));
     }
 
     #[test]

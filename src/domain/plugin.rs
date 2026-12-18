@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{credential::Credential, ElementAction};
-use crate::{CredentialType, CustomParam, PluginInformation, PluginType};
+use crate::{CredentialType, CustomParam, PluginInformation, PluginSignIn, PluginType};
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct PluginWithCredential {
@@ -37,6 +37,16 @@ pub struct Plugin {
     pub credential_help: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub params: Vec<CustomParam>,
+    /// The sites the plugin reads (the plugin's `domains`): a session stored for one of
+    /// them (`PUT /sessions`) signs the plugin in, so an app can offer to sign in on the
+    /// site itself instead of asking for a credential.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
+    /// Whether the plugin's site wants the user signed in (the plugin's `sign_in`): an
+    /// app shows Sign in by default when it is required. Left out of the JSON when
+    /// `None`.
+    #[serde(default, skip_serializing_if = "PluginSignIn::is_none")]
+    pub sign_in: PluginSignIn,
 }
 
 impl From<PluginInformation> for PluginForUpdate {
@@ -133,4 +143,26 @@ pub struct PluginSettings {
 pub struct LibraryMessage {
     pub action: ElementAction,
     pub plugin: Plugin,
+}
+
+#[cfg(test)]
+mod domains_tests {
+    use super::*;
+
+    #[test]
+    fn a_plugin_lists_its_domains_when_it_has_some() {
+        let plugin = Plugin::default();
+        assert!(!serde_json::to_string(&plugin).unwrap().contains("domains"));
+        let plugin = Plugin {
+            domains: vec!["a.example".into()],
+            sign_in: PluginSignIn::Optional,
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&plugin).unwrap();
+        assert!(json.contains(r#""domains":["a.example"]"#));
+        assert!(json.contains(r#""signIn":"optional""#));
+        let read: Plugin = serde_json::from_str(&json).unwrap();
+        assert_eq!(read.domains, ["a.example"]);
+        assert_eq!(read.sign_in, PluginSignIn::Optional);
+    }
 }

@@ -29,6 +29,7 @@ pub mod request_processing;
 pub mod rs_ids;
 pub mod serie;
 pub mod tag;
+pub mod tagging;
 pub mod tools;
 pub mod view_progress;
 pub mod watched;

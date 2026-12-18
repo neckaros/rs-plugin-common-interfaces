@@ -109,6 +109,13 @@ pub struct PluginForUpdate {
     pub libraries: Option<Vec<String>>,
     pub add_libraries: Option<Vec<String>>,
     pub remove_libraries: Option<Vec<String>>,
+    /// For an image classification model: the libraries this update assigns it to
+    /// (in `libraries` or `add_libraries`, not assigned before) get only their medias
+    /// added from now on tagged, not those they already hold. Without it, a model
+    /// newly assigned tags every media of the library in the background. Libraries
+    /// already assigned keep their choice.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_new_medias: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.67.0]
+
+- Add `tagging`: the background tagging of a library's medias by its image classification models on the Redseat server. `MediaTaggingStatus` (`GET /libraries/{id}/medias/tagging/status`: `running` and, per model assigned, `MediaTaggingModelStatus`: `plugin`, `path`, `name`, `version`, `start`, `model` as `TaggingModelState` and the `MediaTaggingCounts` `total`, `done`, `pending`, `failed`, `skipped`), `MediaTaggingProcessResult` and `MediaTaggingProcessStatus` (the answer of `POST .../tagging/process`), and `TaggingProgressMessage` with `TaggingPassState`, the payload of the `tagging_progress` event.
+- Add `PluginForUpdate::only_new_medias` (JSON `onlyNewMedias`): the libraries an update assigns an image classification model to get only their new medias tagged, not those they hold. Left out of the JSON when false. Breaking for a struct literal of `PluginForUpdate` without `..Default::default()`.
+- Add `LibraryProcessing::tagging` (JSON `tagging`): the status of each model assigned to the library, in the library stats. Left out of the JSON when empty. Breaking for a struct literal of `LibraryProcessing`.
+
 ## [0.66.0]
 
 - Add `RsLink::user_name` (JSON `user_name`): the name the account that posted a media shows, next to its id `user`, when it is known. The Redseat server keeps it in a media's origin, so a client can offer to make a person of the account later. Left out of the JSON when not set. Breaking for a struct literal of `RsLink` without `..Default::default()`.

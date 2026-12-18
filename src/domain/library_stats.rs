@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::embedding::MediaEmbeddingCounts;
 use super::library::{LibraryEncryptionStatus, LibraryStorage};
+use super::tagging::MediaTaggingModelStatus;
 
 /// What a library holds and what is left to process (`GET /libraries/{id}/stats`).
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
@@ -91,6 +92,10 @@ pub struct LibraryProcessing {
     pub faces: LibraryFaceCounts,
     pub embeddings: MediaEmbeddingCounts,
     pub encryption: LibraryEncryptionStatus,
+    /// The image classification models assigned to the library and what each has
+    /// still to tag. Left out when none is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tagging: Vec<MediaTaggingModelStatus>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.68.0]
+
+- Add `blocker`: what the Redseat server needs a person for before some of its work can go on, and the sessions that solve an anti-bot check. `Blocker` (`id`, `need`, `opened`, `waiting`), `BlockerNeed` (tagged by `type`: `verify` with the `domain` whose check to pass and the `url` to open; `signIn` with the `plugin`, the refused `credential` when it has one and the site's `reason`), `BlockedWork` (`kind`, `library`, `name`) with `BlockedWorkKind` (`download`, `queueImport`, `autoImport`, `followCheck`, `personSearch`), and `BlockersMessage` with `BlockerWithAction`, the payload of the `blockers` event. `SiteSession` (`domain`, `userAgent`, `cookies`, `stored`): the cookies a browser got by passing a site's check and its exact user agent, kept by the server per domain (and its subdomains); `stored` is set by the server.
+
 ## [0.67.0]
 
 - Add `tagging`: the background tagging of a library's medias by its image classification models on the Redseat server. `MediaTaggingStatus` (`GET /libraries/{id}/medias/tagging/status`: `running` and, per model assigned, `MediaTaggingModelStatus`: `plugin`, `path`, `name`, `version`, `start`, `model` as `TaggingModelState` and the `MediaTaggingCounts` `total`, `done`, `pending`, `failed`, `skipped`), `MediaTaggingProcessResult` and `MediaTaggingProcessStatus` (the answer of `POST .../tagging/process`), and `TaggingProgressMessage` with `TaggingPassState`, the payload of the `tagging_progress` event.

@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::domain::{media::{FileEpisode, MediaItemReference}, movie::Movie, serie::Serie, tag::Tag};
 
 pub mod backup;
+pub mod blocker;
 pub mod book;
 pub mod channel;
 pub mod credential;

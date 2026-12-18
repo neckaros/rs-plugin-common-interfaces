@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.69.0]
+
+- Add `PluginInformation::domains` (JSON `domains`): the sites a plugin reads, each a domain covering its subdomains. For these only, the Redseat server adds the session a person stored for the site (its cookies and the exact user agent of the browser that passed its check) to the plugin's calls through the `rs_http_request` host function. The plugin never sees the session. Left out of the JSON when empty. Breaking for a struct literal of `PluginInformation`: add `domains: vec![]` (or the sites).
+- Add `http`: `RsHttpRequest` (`method`, `url`, `headers` as name and value pairs, a name given several times sending each value, `body` in standard base64, `noRedirect`) with `get`, `new`, `header` and `body` builders, and `RsHttpResponse` (`status`, `url` once redirects were followed, `headers` in order with every `Set-Cookie`, `body` in standard base64) with `header`, `headers_named`, `bytes`, `text`, `json` and `is_success`: the input and output of the `rs_http_request` host function, an HTTP call the server makes for a plugin, cookies kept across its redirects.
+
 ## [0.68.0]
 
 - Add `blocker`: what the Redseat server needs a person for before some of its work can go on, and the sessions that solve an anti-bot check. `Blocker` (`id`, `need`, `opened`, `waiting`), `BlockerNeed` (tagged by `type`: `verify` with the `domain` whose check to pass and the `url` to open; `signIn` with the `plugin`, the refused `credential` when it has one and the site's `reason`), `BlockedWork` (`kind`, `library`, `name`) with `BlockedWorkKind` (`download`, `queueImport`, `autoImport`, `followCheck`, `personSearch`), and `BlockersMessage` with `BlockerWithAction`, the payload of the `blockers` event. `SiteSession` (`domain`, `userAgent`, `cookies`, `stored`): the cookies a browser got by passing a site's check and its exact user agent, kept by the server per domain (and its subdomains); `stored` is set by the server.

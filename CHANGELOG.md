@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.70.0]
+
+- Add `RsHttpResponse::error` (JSON `error`) and `RsHttpResponse::failed`: why an `rs_http_request` call got no answer (status 0): an invalid request, a network failure, a timeout, too many redirects, a body over the server's limit. The server answers these instead of failing the plugin's whole call, so a plugin handles them as a failed request of its own. Left out of the JSON when not set. Breaking for a struct literal of `RsHttpResponse` without `..Default::default()`.
+
 ## [0.69.0]
 
 - Add `PluginInformation::domains` (JSON `domains`): the sites a plugin reads, each a domain covering its subdomains. For these only, the Redseat server adds the session a person stored for the site (its cookies and the exact user agent of the browser that passed its check) to the plugin's calls through the `rs_http_request` host function. The plugin never sees the session. Left out of the JSON when empty. Breaking for a struct literal of `PluginInformation`: add `domains: vec![]` (or the sites).

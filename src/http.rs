@@ -56,10 +56,12 @@ impl RsHttpRequest {
     }
 }
 
-/// What the site answered, whatever its status.
+/// What the site answered, whatever its status, or why the call got no answer
+/// ([`RsHttpResponse::error`]).
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RsHttpResponse {
+    /// 0 when the call got no answer.
     pub status: u16,
     /// The link that answered, once redirects were followed.
     pub url: String,
@@ -69,9 +71,23 @@ pub struct RsHttpResponse {
     /// The body's bytes, in standard base64 ([`RsHttpResponse::bytes`] reads them).
     #[serde(default)]
     pub body: String,
+    /// Why the call got no answer (status 0): an invalid request, a network failure, a
+    /// timeout, too many redirects, a body over the server's limit. A plugin answers it
+    /// as it would a failed request of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 impl RsHttpResponse {
+    /// A call that got no answer, for `error`.
+    pub fn failed(url: impl Into<String>, error: impl Into<String>) -> Self {
+        Self {
+            url: url.into(),
+            error: Some(error.into()),
+            ..Default::default()
+        }
+    }
+
     /// The first value of the header `name`, of any case.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers
@@ -147,5 +163,19 @@ mod tests {
         assert_eq!(response.text(), r#"{"a":1}"#);
         let json: serde_json::Value = response.json().unwrap();
         assert_eq!(json["a"], 1);
+    }
+
+    #[test]
+    fn a_call_without_answer_says_why() {
+        let response = RsHttpResponse::failed("https://a.example/", "timed out");
+        assert_eq!(response.status, 0);
+        assert!(!response.is_success());
+        assert_eq!(
+            serde_json::to_string(&response).unwrap(),
+            r#"{"status":0,"url":"https://a.example/","headers":[],"body":"","error":"timed out"}"#
+        );
+        let answered: RsHttpResponse =
+            serde_json::from_str(r#"{"status":204,"url":"https://a.example/"}"#).unwrap();
+        assert_eq!(answered.error, None);
     }
 }

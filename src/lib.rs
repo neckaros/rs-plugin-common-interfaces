@@ -7,6 +7,7 @@ pub use domain::{
     external_images::{ExternalImage, ImageType},
     other_ids::OtherIds,
 };
+pub use http::{RsHttpRequest, RsHttpResponse};
 pub use lookup::{
     RsLookupBook, RsLookupEpisode, RsLookupMatchType, RsLookupMedia, RsLookupMovie, RsLookupPerson,
     RsLookupPersonFilter, RsLookupQuery, RsLookupSerie, RsLookupSerieFilter, RsLookupSerieSeason,
@@ -23,6 +24,7 @@ pub use video::{RsAudio, RsResolution, RsVideoCodec, RsVideoFormat};
 #[cfg(feature = "rusqlite")]
 pub mod rusqlite;
 
+pub mod http;
 pub mod lookup;
 pub mod provider;
 pub mod request;
@@ -70,6 +72,13 @@ pub struct PluginInformation {
     /// runs calls one at a time, for a plugin whose service allows a single session.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_instances: Option<u16>,
+
+    /// The sites the plugin reads, each a domain covering its subdomains
+    /// (`a.example` covers `www.a.example`). For these only, the server adds the session
+    /// a person stored for the site (its cookies and user agent) to the plugin's calls
+    /// through `rs_http_request` (see [`http`]). The plugin never sees the session.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
 }
 
 impl PluginInformation {
@@ -226,6 +235,23 @@ mod tests {
         let infos = PluginInformation { max_instances: Some(1), ..infos };
         let json = serde_json::to_string(&infos).unwrap();
         assert!(json.contains(r#""maxInstances":1"#));
+    }
+
+    #[test]
+    fn plugin_information_lists_its_domains_when_it_has_some() {
+        let infos: PluginInformation = serde_json::from_str(
+            r#"{"name":"p","capabilities":[],"publisher":"x","description":"d","version":1,"interfaceVersion":1}"#,
+        )
+        .unwrap();
+        assert!(infos.domains.is_empty());
+        assert!(!serde_json::to_string(&infos).unwrap().contains("domains"));
+
+        let infos = PluginInformation {
+            domains: vec!["a.example".into()],
+            ..infos
+        };
+        let json = serde_json::to_string(&infos).unwrap();
+        assert!(json.contains(r#""domains":["a.example"]"#));
     }
 
     #[test]

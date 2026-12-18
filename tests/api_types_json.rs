@@ -1259,3 +1259,69 @@ fn gallery_dl_sites_json() {
         );
     }
 }
+
+#[test]
+fn media_tagging_keeps_the_server_json() {
+    use rs_plugin_common_interfaces::domain::plugin::PluginForUpdate;
+    use rs_plugin_common_interfaces::domain::tagging::{
+        MediaTaggingCounts, MediaTaggingModelStatus, MediaTaggingProcessResult,
+        MediaTaggingProcessStatus, MediaTaggingStatus, TaggingModelState, TaggingPassState,
+        TaggingProgressMessage,
+    };
+    let status = MediaTaggingStatus {
+        running: false,
+        models: vec![MediaTaggingModelStatus {
+            plugin: "p1".into(),
+            path: "tagger:wd-v3".into(),
+            name: "WD SwinV2 Tagger v3".into(),
+            version: "wd-v3/0123456789ab".into(),
+            start: Some(1700000000000),
+            model: TaggingModelState::Available,
+            counts: MediaTaggingCounts {
+                total: 10,
+                done: 4,
+                pending: 3,
+                failed: 1,
+                skipped: 2,
+            },
+        }],
+    };
+    let expected = json!({"running": false, "models": [{"plugin": "p1", "path": "tagger:wd-v3",
+        "name": "WD SwinV2 Tagger v3", "version": "wd-v3/0123456789ab", "start": 1700000000000i64,
+        "model": "available", "total": 10, "done": 4, "pending": 3, "failed": 1, "skipped": 2}]});
+    assert_eq!(to_json(&status), expected);
+    assert_eq!(
+        serde_json::from_value::<MediaTaggingStatus>(expected).unwrap(),
+        status
+    );
+
+    let started = json!({"status": "alreadyRunning", "message": "next pass"});
+    assert_eq!(
+        serde_json::from_value::<MediaTaggingProcessResult>(started)
+            .unwrap()
+            .status,
+        MediaTaggingProcessStatus::AlreadyRunning
+    );
+
+    let progress = TaggingProgressMessage {
+        library: "lib".into(),
+        model: "tagger:ram-plus".into(),
+        state: TaggingPassState::Running,
+        processed: 3,
+        tagged: 2,
+        total: 9,
+    };
+    assert_eq!(
+        to_json(&progress),
+        json!({"library": "lib", "model": "tagger:ram-plus", "state": "running",
+            "processed": 3, "tagged": 2, "total": 9})
+    );
+
+    // The option of an assignment: left out when false, read as false when absent.
+    let update: PluginForUpdate =
+        serde_json::from_value(json!({"addLibraries": ["lib"], "onlyNewMedias": true})).unwrap();
+    assert!(update.only_new_medias);
+    let update: PluginForUpdate = serde_json::from_value(json!({"addLibraries": ["lib"]})).unwrap();
+    assert!(!update.only_new_medias);
+    assert!(to_json(&update).get("onlyNewMedias").is_none());
+}

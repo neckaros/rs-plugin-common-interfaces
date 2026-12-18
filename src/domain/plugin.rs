@@ -37,6 +37,11 @@ pub struct Plugin {
     pub credential_help: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub params: Vec<CustomParam>,
+    /// The sites the plugin reads (the plugin's `domains`): a session stored for one of
+    /// them (`PUT /sessions`) signs the plugin in, so an app can offer to sign in on the
+    /// site itself instead of asking for a credential.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub domains: Vec<String>,
 }
 
 impl From<PluginInformation> for PluginForUpdate {
@@ -133,4 +138,23 @@ pub struct PluginSettings {
 pub struct LibraryMessage {
     pub action: ElementAction,
     pub plugin: Plugin,
+}
+
+#[cfg(test)]
+mod domains_tests {
+    use super::*;
+
+    #[test]
+    fn a_plugin_lists_its_domains_when_it_has_some() {
+        let plugin = Plugin::default();
+        assert!(!serde_json::to_string(&plugin).unwrap().contains("domains"));
+        let plugin = Plugin {
+            domains: vec!["a.example".into()],
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&plugin).unwrap();
+        assert!(json.contains(r#""domains":["a.example"]"#));
+        let read: Plugin = serde_json::from_str(&json).unwrap();
+        assert_eq!(read.domains, ["a.example"]);
+    }
 }

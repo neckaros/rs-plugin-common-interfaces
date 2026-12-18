@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.71.0]
+
+- Add `Plugin::domains` (JSON `domains`): the sites a plugin reads (its `PluginInformation::domains`), as the Redseat server reports its plugins. A session stored for one of them signs the plugin in, so an app can offer to sign in on the site itself instead of asking for a credential. Left out of the JSON when empty. Breaking for a struct literal of `Plugin` without `..Default::default()`.
+
 ## [0.70.0]
 
 - Add `RsHttpResponse::error` (JSON `error`) and `RsHttpResponse::failed`: why an `rs_http_request` call got no answer (status 0): an invalid request, a network failure, a timeout, too many redirects, a body over the server's limit. The server answers these instead of failing the plugin's whole call, so a plugin handles them as a failed request of its own. Left out of the JSON when not set. Breaking for a struct literal of `RsHttpResponse` without `..Default::default()`.

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{credential::Credential, ElementAction};
-use crate::{CredentialType, CustomParam, PluginInformation, PluginType};
+use crate::{CredentialType, CustomParam, PluginInformation, PluginSignIn, PluginType};
 
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct PluginWithCredential {
@@ -42,6 +42,11 @@ pub struct Plugin {
     /// site itself instead of asking for a credential.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub domains: Vec<String>,
+    /// Whether the plugin's site wants the user signed in (the plugin's `sign_in`): an
+    /// app shows Sign in by default when it is required. Left out of the JSON when
+    /// `None`.
+    #[serde(default, skip_serializing_if = "PluginSignIn::is_none")]
+    pub sign_in: PluginSignIn,
 }
 
 impl From<PluginInformation> for PluginForUpdate {
@@ -150,11 +155,14 @@ mod domains_tests {
         assert!(!serde_json::to_string(&plugin).unwrap().contains("domains"));
         let plugin = Plugin {
             domains: vec!["a.example".into()],
+            sign_in: PluginSignIn::Optional,
             ..Default::default()
         };
         let json = serde_json::to_string(&plugin).unwrap();
         assert!(json.contains(r#""domains":["a.example"]"#));
+        assert!(json.contains(r#""signIn":"optional""#));
         let read: Plugin = serde_json::from_str(&json).unwrap();
         assert_eq!(read.domains, ["a.example"]);
+        assert_eq!(read.sign_in, PluginSignIn::Optional);
     }
 }

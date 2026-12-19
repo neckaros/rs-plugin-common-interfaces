@@ -70,35 +70,38 @@ impl FromStr for FileEpisode {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
 pub struct MediaItemReference {
     pub id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conf: Option<u16>,
+    /// Of a media's tag: the id prefix of the tagging model whose score `conf` is
+    /// (`wd-v3`, `ram-plus`, the file name of a model installed by hand), set by the
+    /// Redseat server when it reads a media's tags. Left out: a person's choice, or a
+    /// tag found during an import. Never read from a client's write: a tag a client adds
+    /// is a person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 impl FromStr for MediaItemReference {
     type Err = String;
 
+    /// `id`, `id|conf` or `id|conf|model`. A confidence of 100 without a model is a
+    /// person's choice: no confidence.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let splitted: Vec<&str> = s.split('|').collect();
-        if splitted.len() == 2 {
-            Ok(MediaItemReference {
-                id: splitted[0].to_string(),
-                conf: splitted[1].parse::<u16>().ok().and_then(|e| {
-                    if e == 100 {
-                        None
-                    } else {
-                        Some(e)
-                    }
-                }),
-            })
-        } else {
-            Ok(MediaItemReference {
-                id: splitted[0].to_string(),
-                conf: None,
-            })
-        }
+        let mut parts = s.splitn(3, '|');
+        let id = parts.next().unwrap_or_default().to_string();
+        let conf = parts.next().and_then(|conf| conf.parse::<u16>().ok());
+        let model = parts
+            .next()
+            .filter(|model| !model.is_empty())
+            .map(str::to_string);
+        let conf = match (conf, &model) {
+            (Some(100), None) => None,
+            (conf, _) => conf,
+        };
+        Ok(MediaItemReference { id, conf, model })
     }
 }
 
@@ -583,6 +586,7 @@ impl From<RsRequest> for MediaForUpdate {
                 .map(|id| MediaItemReference {
                     id,
                     conf: Some(100),
+                    model: None,
                 })
                 .collect()
         });

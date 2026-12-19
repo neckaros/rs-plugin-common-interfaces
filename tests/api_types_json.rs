@@ -526,6 +526,7 @@ fn search_result_group_json() {
                     tags: Some(vec![MediaItemReference {
                         id: "t1".into(),
                         conf: None,
+                        model: None,
                     }]),
                     ..Default::default()
                 }),
@@ -1335,4 +1336,175 @@ fn media_tagging_keeps_the_server_json() {
     let update: PluginForUpdate = serde_json::from_value(json!({"addLibraries": ["lib"]})).unwrap();
     assert!(!update.only_new_medias);
     assert!(to_json(&update).get("onlyNewMedias").is_none());
+}
+
+#[test]
+fn model_tags_keep_the_server_json() {
+    use rs_plugin_common_interfaces::domain::tagging::{
+        ModelTag, ModelTagCopyItem, ModelTagCounts, ModelTagHolder, ModelTagMove, ModelTagState,
+        ModelTagsCopyRequest, ModelTagsCopyResult, ModelTagsPage, ModelTagsQuery,
+    };
+    let holder = ModelTagHolder {
+        id: "t1".into(),
+        name: "Dog".into(),
+        path: "/pets/".into(),
+    };
+    let page = ModelTagsPage {
+        tags: vec![
+            ModelTag {
+                id: "wd-v3:444".into(),
+                name: Some("dog".into()),
+                state: ModelTagState::Merged,
+                tag: Some(holder.clone()),
+                medias: 12,
+            },
+            ModelTag {
+                id: "wd-v3:445".into(),
+                name: None,
+                state: ModelTagState::Absent,
+                tag: None,
+                medias: 0,
+            },
+        ],
+        total: 2,
+        counts: ModelTagCounts {
+            generated: 0,
+            validated: 0,
+            merged: 1,
+            absent: 1,
+        },
+        list_available: true,
+    };
+    let expected = json!({"tags": [
+            {"id": "wd-v3:444", "name": "dog", "state": "merged",
+                "tag": {"id": "t1", "name": "Dog", "path": "/pets/"}, "medias": 12},
+            {"id": "wd-v3:445", "state": "absent", "medias": 0}],
+        "total": 2,
+        "counts": {"generated": 0, "validated": 0, "merged": 1, "absent": 1},
+        "listAvailable": true});
+    assert_eq!(to_json(&page), expected);
+    assert_eq!(
+        serde_json::from_value::<ModelTagsPage>(expected).unwrap(),
+        page
+    );
+    for (state, text) in [
+        (ModelTagState::Generated, "generated"),
+        (ModelTagState::Validated, "validated"),
+        (ModelTagState::Merged, "merged"),
+        (ModelTagState::Absent, "absent"),
+    ] {
+        assert_eq!(to_json(&state), json!(text));
+    }
+
+    // The query: only what is set.
+    let query: ModelTagsQuery = serde_json::from_value(json!({"state": "validated"})).unwrap();
+    assert_eq!(query.state, Some(ModelTagState::Validated));
+    assert!(!query.all);
+    assert_eq!(to_json(&query), json!({"state": "validated"}));
+    let query = ModelTagsQuery {
+        q: Some("dog".into()),
+        all: true,
+        offset: Some(100),
+        limit: Some(50),
+        ..Default::default()
+    };
+    assert_eq!(
+        to_json(&query),
+        json!({"q": "dog", "all": true, "offset": 100, "limit": 50})
+    );
+
+    assert_eq!(
+        to_json(&ModelTagMove { tag: "t1".into() }),
+        json!({"tag": "t1"})
+    );
+    let copy: ModelTagsCopyRequest = serde_json::from_value(json!({"from": "p2"})).unwrap();
+    assert!(!copy.dry_run);
+    assert_eq!(
+        to_json(&ModelTagsCopyRequest {
+            from: "p2".into(),
+            dry_run: true
+        }),
+        json!({"from": "p2", "dryRun": true})
+    );
+
+    let result = ModelTagsCopyResult {
+        copied: vec![ModelTagCopyItem {
+            tag: holder.clone(),
+            source_id: "wd-v1-4-tags:1".into(),
+            target_id: Some("wd-v3:444".into()),
+            name: Some("dog".into()),
+            conflict_with: None,
+        }],
+        merged: vec![],
+        conflicts: vec![ModelTagCopyItem {
+            tag: holder.clone(),
+            source_id: "wd-v1-4-tags:2".into(),
+            target_id: Some("wd-v3:445".into()),
+            name: Some("cat".into()),
+            conflict_with: Some(ModelTagHolder {
+                id: "t2".into(),
+                name: "Cat".into(),
+                path: "/".into(),
+            }),
+        }],
+        unmatched: vec![ModelTagCopyItem {
+            tag: holder,
+            source_id: "wd-v1-4-tags:3".into(),
+            target_id: None,
+            name: None,
+            conflict_with: None,
+        }],
+        source_assigned: true,
+        applied: false,
+    };
+    let expected = json!({
+        "copied": [{"tag": {"id": "t1", "name": "Dog", "path": "/pets/"},
+            "sourceId": "wd-v1-4-tags:1", "targetId": "wd-v3:444", "name": "dog"}],
+        "merged": [],
+        "conflicts": [{"tag": {"id": "t1", "name": "Dog", "path": "/pets/"},
+            "sourceId": "wd-v1-4-tags:2", "targetId": "wd-v3:445", "name": "cat",
+            "conflictWith": {"id": "t2", "name": "Cat", "path": "/"}}],
+        "unmatched": [{"tag": {"id": "t1", "name": "Dog", "path": "/pets/"},
+            "sourceId": "wd-v1-4-tags:3"}],
+        "sourceAssigned": true,
+        "applied": false});
+    assert_eq!(to_json(&result), expected);
+    assert_eq!(
+        serde_json::from_value::<ModelTagsCopyResult>(expected).unwrap(),
+        result
+    );
+}
+
+#[test]
+fn a_media_tag_names_the_model_of_its_score() {
+    use std::str::FromStr;
+    // A person's choice: no model, left out of the JSON.
+    let tag = MediaItemReference::from_str("t1|100").unwrap();
+    assert_eq!(tag.conf, None);
+    assert_eq!(tag.model, None);
+    assert_eq!(to_json(&tag), json!({"id": "t1"}));
+    assert_eq!(
+        MediaItemReference::from_str("t1|80").unwrap().conf,
+        Some(80)
+    );
+    assert_eq!(MediaItemReference::from_str("t1").unwrap().conf, None);
+    // A model's score, 100 included.
+    let tag = MediaItemReference::from_str("t1|100|wd-v3").unwrap();
+    assert_eq!(tag.conf, Some(100));
+    assert_eq!(tag.model.as_deref(), Some("wd-v3"));
+    assert_eq!(
+        to_json(&tag),
+        json!({"id": "t1", "conf": 100, "model": "wd-v3"})
+    );
+    assert_eq!(
+        MediaItemReference::from_str("t1|87|").unwrap(),
+        MediaItemReference {
+            id: "t1".into(),
+            conf: Some(87),
+            model: None
+        }
+    );
+    // From a server without it: none.
+    let tag: MediaItemReference = serde_json::from_value(json!({"id": "t1", "conf": 50})).unwrap();
+    assert_eq!(tag.model, None);
 }

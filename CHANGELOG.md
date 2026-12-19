@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.72.0]
+
+- Add `MediaTaggingCounts::outdated` (JSON `outdated`, beside the other counts of a `MediaTaggingModelStatus`): of the medias a model tagged (`done`, now in any of its versions), those tagged by an older version of the model (not those recorded as tagged before the server tracked versions: they stay as they are). The server tags them again only when asked (`POST /libraries/{id}/medias/tagging/models/{plugin}/retag`). Read as 0 from a server without it. Breaking for a struct literal of `MediaTaggingCounts` without `..Default::default()`.
+
 ## [0.71.0]
 
 - Add `Plugin::domains` (JSON `domains`): the sites a plugin reads (its `PluginInformation::domains`), as the Redseat server reports its plugins. A session stored for one of them signs the plugin in, so an app can offer to sign in on the site itself instead of asking for a credential. Left out of the JSON when empty. Breaking for a struct literal of `Plugin` without `..Default::default()`.

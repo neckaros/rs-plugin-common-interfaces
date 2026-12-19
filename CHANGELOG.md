@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.74.0]
+
+- Add `MediaGeoCell` (`lat`, `long`, the average position of a cell's medias; `count`; `media`, the id of its most recent media, by `created` else `added`), an entry of the answer of `GET /libraries/{id}/medias/geo` on the Redseat server, which groups the medias with a position into the cells of a map grid, and `MediaGeoQuery` (`cell`, the size of a cell in degrees, cells aligned on a world grid from latitude -90 and longitude -180), sent in that query beside the filters of a `MediaQuery`.
+- Document `MediaQuery::gps_square`: `[west, south, east, north]`, a west greater than east crossing the 180th meridian (the Redseat server reads it so from this version).
+
 ## [0.73.0]
 
 - Add the management of a tagging model's tags in a library (`/libraries/{id}/medias/tagging/models/{plugin}/tags` on the Redseat server). `ModelTag` (`id`, the model's id of the tag; `name`, in the model's tag list; `state`; `tag`, the holding tag as a `ModelTagHolder` with `id`, `name` and `path`; `medias`; `merges`, whether moving the id merges its holding tag into the target, the model's own tag holding only that id without child tags, or moves only the id, read as false when left out) with `ModelTagState` (`generated`, `validated`, `merged`, `absent`), and `ModelTagsPage` (`tags`, `total`, `counts` as `ModelTagCounts`, `listAvailable`), the answer of `GET .../tags` and its query `ModelTagsQuery` (`q`, `state`, `all`, `offset`, `limit`). `ModelTagMove` (`tag`), the body of `PUT .../tags/{model tag id}`, which moves a model's id to a tag (answered with the `ModelTag`). `ModelTagsCopyRequest` (`from`, `dryRun`) and `ModelTagsCopyResult` (`copied`, `merged`, `conflicts`, `unmatched` as `ModelTagCopyItem` with `tag`, `sourceId`, `targetId`, `name` and `conflictWith`; `sourceAssigned`; `applied`), the body and answer of `POST .../tags/copy`, which gives a model the choices people made on the tags of another model, matched by name.

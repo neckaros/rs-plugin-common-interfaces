@@ -274,6 +274,33 @@ pub struct RsGpsPosition {
     pub long: f64,
 }
 
+/// The medias taken in one cell of a map grid, an entry of the answer of
+/// `GET /libraries/{id}/medias/geo` on the Redseat server.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaGeoCell {
+    /// Average latitude of the medias of the cell.
+    pub lat: f64,
+    /// Average longitude of the medias of the cell.
+    pub long: f64,
+    /// Number of medias in the cell.
+    pub count: u64,
+    /// Id of the most recent media of the cell (by `created`, else `added`), to show
+    /// as its cover.
+    pub media: String,
+}
+
+/// The grid of `GET /libraries/{id}/medias/geo`, sent in the query beside the fields of
+/// a `MediaQuery` that filter the medias (its order, limit and page are not used).
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaGeoQuery {
+    /// Size of a cell in degrees, of latitude and of longitude. Cells are aligned on a
+    /// world grid starting at latitude -90 and longitude -180, so the same cell size
+    /// gives the same cells whatever area is asked.
+    pub cell: f64,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FaceEmbedding {
@@ -828,6 +855,9 @@ pub struct MediaQuery {
     pub long: Option<f64>,
     pub lat: Option<f64>,
     pub distance: Option<f64>,
+    /// Only the medias inside this area: `[west, south, east, north]`, in degrees. A
+    /// west greater than east is an area crossing the 180th meridian. Ignored unless it
+    /// holds four values.
     #[serde(default)]
     pub gps_square: Vec<f64>,
 

@@ -169,6 +169,12 @@ pub struct ModelTag {
     /// How many medias the holding tag has (all of them, not only the model's); 0
     /// when absent.
     pub medias: u64,
+    /// Moving this id to another tag merges its holding tag into that tag (its medias,
+    /// names and ids follow, then it is deleted): the model's own tag (`generated` or
+    /// `validated`), holding only that id, without child tags. Otherwise only the id
+    /// moves. False when absent; read as false from a server without it.
+    #[serde(default)]
+    pub merges: bool,
 }
 
 /// The rows of each state.

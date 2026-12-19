@@ -1357,6 +1357,19 @@ fn model_tags_keep_the_server_json() {
                 state: ModelTagState::Merged,
                 tag: Some(holder.clone()),
                 medias: 12,
+                merges: false,
+            },
+            ModelTag {
+                id: "wd-v3:446".into(),
+                name: Some("cat".into()),
+                state: ModelTagState::Generated,
+                tag: Some(ModelTagHolder {
+                    id: "t2".into(),
+                    name: "cat".into(),
+                    path: "/ai/wd-v3/".into(),
+                }),
+                medias: 3,
+                merges: true,
             },
             ModelTag {
                 id: "wd-v3:445".into(),
@@ -1364,11 +1377,12 @@ fn model_tags_keep_the_server_json() {
                 state: ModelTagState::Absent,
                 tag: None,
                 medias: 0,
+                merges: false,
             },
         ],
-        total: 2,
+        total: 3,
         counts: ModelTagCounts {
-            generated: 0,
+            generated: 1,
             validated: 0,
             merged: 1,
             absent: 1,
@@ -1377,16 +1391,24 @@ fn model_tags_keep_the_server_json() {
     };
     let expected = json!({"tags": [
             {"id": "wd-v3:444", "name": "dog", "state": "merged",
-                "tag": {"id": "t1", "name": "Dog", "path": "/pets/"}, "medias": 12},
-            {"id": "wd-v3:445", "state": "absent", "medias": 0}],
-        "total": 2,
-        "counts": {"generated": 0, "validated": 0, "merged": 1, "absent": 1},
+                "tag": {"id": "t1", "name": "Dog", "path": "/pets/"}, "medias": 12,
+                "merges": false},
+            {"id": "wd-v3:446", "name": "cat", "state": "generated",
+                "tag": {"id": "t2", "name": "cat", "path": "/ai/wd-v3/"}, "medias": 3,
+                "merges": true},
+            {"id": "wd-v3:445", "state": "absent", "medias": 0, "merges": false}],
+        "total": 3,
+        "counts": {"generated": 1, "validated": 0, "merged": 1, "absent": 1},
         "listAvailable": true});
     assert_eq!(to_json(&page), expected);
     assert_eq!(
         serde_json::from_value::<ModelTagsPage>(expected).unwrap(),
         page
     );
+    // From a server without `merges`: false.
+    let row: ModelTag =
+        serde_json::from_value(json!({"id": "wd-v3:445", "state": "absent", "medias": 0})).unwrap();
+    assert!(!row.merges);
     for (state, text) in [
         (ModelTagState::Generated, "generated"),
         (ModelTagState::Validated, "validated"),

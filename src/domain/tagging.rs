@@ -24,8 +24,9 @@ pub struct MediaTaggingCounts {
     pub total: u64,
     /// Tagged by the model, in any of its versions.
     pub done: u64,
-    /// Of `done`: tagged by an older version of the model, or before the server
-    /// tracked what each model did. Tagged again only when asked
+    /// Of `done`: tagged by an older version of the model. The medias recorded as
+    /// tagged before the server tracked versions are not counted: they stay as they
+    /// are. Tagged again only when asked
     /// (`POST /libraries/{id}/medias/tagging/models/{plugin}/retag`). Read as 0 from
     /// a server without it.
     #[serde(default)]

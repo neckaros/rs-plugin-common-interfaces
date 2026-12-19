@@ -2,7 +2,7 @@
 
 ## [0.72.0]
 
-- Add `MediaTaggingCounts::outdated` (JSON `outdated`, beside the other counts of a `MediaTaggingModelStatus`): of the medias a model tagged (`done`, now in any of its versions), those tagged by an older version of the model or before the server tracked what each model did. The server tags them again only when asked (`POST /libraries/{id}/medias/tagging/models/{plugin}/retag`). Read as 0 from a server without it. Breaking for a struct literal of `MediaTaggingCounts` without `..Default::default()`.
+- Add `MediaTaggingCounts::outdated` (JSON `outdated`, beside the other counts of a `MediaTaggingModelStatus`): of the medias a model tagged (`done`, now in any of its versions), those tagged by an older version of the model (not those recorded as tagged before the server tracked versions: they stay as they are). The server tags them again only when asked (`POST /libraries/{id}/medias/tagging/models/{plugin}/retag`). Read as 0 from a server without it. Breaking for a struct literal of `MediaTaggingCounts` without `..Default::default()`.
 
 ## [0.71.0]
 

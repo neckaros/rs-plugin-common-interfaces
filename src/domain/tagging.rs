@@ -22,8 +22,14 @@ pub enum TaggingModelState {
 pub struct MediaTaggingCounts {
     /// Photos and videos in the library.
     pub total: u64,
-    /// Tagged by the model in its current version.
+    /// Tagged by the model, in any of its versions.
     pub done: u64,
+    /// Of `done`: tagged by an older version of the model, or before the server
+    /// tracked what each model did. Tagged again only when asked
+    /// (`POST /libraries/{id}/medias/tagging/models/{plugin}/retag`). Read as 0 from
+    /// a server without it.
+    #[serde(default)]
+    pub outdated: u64,
     /// Still to tag, including failed medias that will be tried again.
     pub pending: u64,
     /// Gave up after too many failures.

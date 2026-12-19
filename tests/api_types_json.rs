@@ -1280,6 +1280,7 @@ fn media_tagging_keeps_the_server_json() {
             counts: MediaTaggingCounts {
                 total: 10,
                 done: 4,
+                outdated: 1,
                 pending: 3,
                 failed: 1,
                 skipped: 2,
@@ -1288,11 +1289,21 @@ fn media_tagging_keeps_the_server_json() {
     };
     let expected = json!({"running": false, "models": [{"plugin": "p1", "path": "tagger:wd-v3",
         "name": "WD SwinV2 Tagger v3", "version": "wd-v3/0123456789ab", "start": 1700000000000i64,
-        "model": "available", "total": 10, "done": 4, "pending": 3, "failed": 1, "skipped": 2}]});
+        "model": "available", "total": 10, "done": 4, "outdated": 1, "pending": 3, "failed": 1,
+        "skipped": 2}]});
     assert_eq!(to_json(&status), expected);
     assert_eq!(
         serde_json::from_value::<MediaTaggingStatus>(expected).unwrap(),
         status
+    );
+
+    // From a server without `outdated`: none.
+    let older = json!({"total": 1, "done": 1, "pending": 0, "failed": 0, "skipped": 0});
+    assert_eq!(
+        serde_json::from_value::<MediaTaggingCounts>(older)
+            .unwrap()
+            .outdated,
+        0
     );
 
     let started = json!({"status": "alreadyRunning", "message": "next pass"});

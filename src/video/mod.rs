@@ -358,6 +358,12 @@ pub struct VideoConvertRequest {
     pub format: RsVideoFormat,
     pub codec: Option<RsVideoCodec>,
     pub crf: Option<u16>,
+    /// Target quality: the VMAF score (0 to 100) the converted video must keep against
+    /// its source, 95 being "no visible difference" at a normal viewing distance. When
+    /// set, the converter picks the highest `crf` that keeps it (measured on samples)
+    /// and `crf` is ignored. A converter that cannot measure it uses `crf`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vmaf: Option<f32>,
     #[serde(default)]
     pub no_audio: bool,
     pub width: Option<String>,
@@ -486,5 +492,18 @@ mod tests {
 
         let json = serde_json::to_string(&caps).unwrap();
         assert!(json.contains("\"maxConcurrentJobs\":0"));
+    }
+
+    #[test]
+    fn convert_request_vmaf_is_optional() {
+        let request: VideoConvertRequest =
+            serde_json::from_str(r#"{"id":"a","format":"mp4","crf":28}"#).unwrap();
+        assert_eq!(request.vmaf, None);
+        assert!(!serde_json::to_string(&request).unwrap().contains("vmaf"));
+
+        let request: VideoConvertRequest =
+            serde_json::from_str(r#"{"id":"a","format":"mp4","vmaf":95.5}"#).unwrap();
+        assert_eq!(request.vmaf, Some(95.5));
+        assert!(serde_json::to_string(&request).unwrap().contains("\"vmaf\":95.5"));
     }
 }

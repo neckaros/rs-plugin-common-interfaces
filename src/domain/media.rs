@@ -759,6 +759,12 @@ pub struct ConvertProgress {
     pub status: crate::video::RsVideoTranscodeStatus,
     pub remaining_secondes: Option<u64>,
     pub request: Option<crate::video::VideoConvertRequest>,
+    /// True while the converter measures the quality to keep (a request's `vmaf`),
+    /// before converting: `status` is then `processing` and `percent` how far the
+    /// measure is (an estimate that never goes back), starting again from 0 for the
+    /// conversion once this is false. Read as false when left out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub measuring: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -946,11 +952,29 @@ mod upload_tests {
             status: crate::video::RsVideoTranscodeStatus::Processing,
             remaining_secondes: Some(42),
             request: None,
+            measuring: false,
         };
 
         let json = serde_json::to_string(&progress).unwrap();
         assert!(json.contains("remainingSecondes"));
         assert!(!json.contains("estimatedRemainingSeconds"));
+        assert!(!json.contains("measuring"));
+    }
+
+    #[test]
+    fn convert_progress_measuring_is_optional() {
+        let progress: ConvertProgress = serde_json::from_str(
+            r#"{"id":"c","filename":"v.mp4","done":false,"percent":0,"status":"processing"}"#,
+        )
+        .unwrap();
+        assert!(!progress.measuring);
+
+        let measuring = ConvertProgress {
+            measuring: true,
+            ..progress
+        };
+        let json = serde_json::to_string(&measuring).unwrap();
+        assert!(json.contains("\"measuring\":true"));
     }
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.76.0]
+
+- Add `ConvertProgress::measuring` (JSON `measuring`): true while the converter measures the quality to keep for a request's `vmaf`, before converting (`status` is then `processing` and `percent` how far the measure is, an estimate that never goes back, starting again from 0 for the conversion once `measuring` is false), so an app shows that step and its progress instead of a wait. Read as false when left out, and left out of the JSON when false. Breaking for a struct literal of `ConvertProgress` without `..Default::default()`: add `measuring: false`.
+
 ## [0.75.0]
 
 - Add `VideoConvertRequest::vmaf` (JSON `vmaf`): a target quality, the VMAF score (0 to 100) the converted video must keep against its source (95: no visible difference at a normal viewing distance). The converter picks the highest `crf` that keeps it, measured on samples of the video, and ignores `crf`; one that cannot measure it uses `crf`. Left out of the JSON when not set. Breaking for a struct literal of `VideoConvertRequest` without `..Default::default()`: add `vmaf: None`.

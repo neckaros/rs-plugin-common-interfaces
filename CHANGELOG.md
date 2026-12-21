@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.75.0]
+
+- Add `VideoConvertRequest::vmaf` (JSON `vmaf`): a target quality, the VMAF score (0 to 100) the converted video must keep against its source (95: no visible difference at a normal viewing distance). The converter picks the highest `crf` that keeps it, measured on samples of the video, and ignores `crf`; one that cannot measure it uses `crf`. Left out of the JSON when not set. Breaking for a struct literal of `VideoConvertRequest` without `..Default::default()`: add `vmaf: None`.
+
 ## [0.74.0]
 
 - Add `MediaGeoCell` (`lat`, `long`, the average position of a cell's medias; `count`; `media`, the id of its most recent media, by `created` else `added`), an entry of the answer of `GET /libraries/{id}/medias/geo` on the Redseat server, which groups the medias with a position into the cells of a map grid, and `MediaGeoQuery` (`cell`, the size of a cell in degrees, cells aligned on a world grid from latitude -90 and longitude -180), sent in that query beside the filters of a `MediaQuery`.

@@ -765,6 +765,12 @@ pub struct ConvertProgress {
     /// conversion once this is false. Read as false when left out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub measuring: bool,
+    /// On the last progress (`done`), the percent of the source's size the conversion
+    /// saved (negative when larger), when the converter tells: `completed`, or
+    /// `canceled` when it saved less than the request's `min_gain` (no new media; an
+    /// estimate when it stopped before converting).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gain: Option<f32>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -953,6 +959,7 @@ mod upload_tests {
             remaining_secondes: Some(42),
             request: None,
             measuring: false,
+            gain: None,
         };
 
         let json = serde_json::to_string(&progress).unwrap();
@@ -975,6 +982,27 @@ mod upload_tests {
         };
         let json = serde_json::to_string(&measuring).unwrap();
         assert!(json.contains("\"measuring\":true"));
+        assert!(!json.contains("gain"));
+    }
+
+    #[test]
+    fn a_small_gain_and_denoise_go_in_camel_case() {
+        let request = crate::video::VideoConvertRequest {
+            min_gain: Some(15.0),
+            denoise: Some(crate::video::VideoDenoise::Light),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&request).unwrap();
+        assert_eq!(json["minGain"], 15.0);
+        assert_eq!(json["denoise"], "light");
+        let left_out = serde_json::to_value(crate::video::VideoConvertRequest::default()).unwrap();
+        assert!(left_out.get("minGain").is_none() && left_out.get("denoise").is_none());
+
+        let progress: ConvertProgress = serde_json::from_str(
+            r#"{"id":"c","filename":"v.mp4","done":true,"percent":1,"status":"canceled","gain":6.2}"#,
+        )
+        .unwrap();
+        assert_eq!(progress.gain, Some(6.2));
     }
 }
 

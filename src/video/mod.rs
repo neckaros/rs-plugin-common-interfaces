@@ -364,6 +364,18 @@ pub struct VideoConvertRequest {
     /// and `crf` is ignored. A converter that cannot measure it uses `crf`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vmaf: Option<f32>,
+    /// The least the converted file must save, in percent of the source's size (0 to
+    /// 100): a conversion saving less ends `canceled`, keeping only the source (no new
+    /// media), its last progress giving the percent it saved (`ConvertProgress::gain`).
+    /// Checked on the converted file, and before converting when the converter measures a
+    /// `vmaf` (estimated from its samples, without `denoise`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_gain: Option<f32>,
+    /// Noise removed from the picture before encoding: a smaller file, smoother picture.
+    /// With a `vmaf`, applied to the conversion only, after the `crf` is found without it
+    /// (the measure compares to the source, noise included).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub denoise: Option<VideoDenoise>,
     #[serde(default)]
     pub no_audio: bool,
     pub width: Option<String>,
@@ -377,6 +389,18 @@ pub struct VideoConvertRequest {
     pub texts: Option<Vec<VideoTextOverlay>>,
     #[serde(default)]
     pub intervals: Vec<VideoConvertInterval>,
+}
+
+/// How much noise a conversion removes ([`VideoConvertRequest::denoise`]).
+#[derive(
+    Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, strum_macros::Display, EnumString,
+)]
+#[serde(rename_all = "camelCase")]
+#[strum(serialize_all = "camelCase")]
+pub enum VideoDenoise {
+    Light,
+    Medium,
+    Strong,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]

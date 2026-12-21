@@ -767,8 +767,7 @@ pub struct ConvertProgress {
     pub measuring: bool,
     /// On the last progress (`done`), the percent of the source's size the conversion
     /// saved (negative when larger), when the converter tells: `completed`, or
-    /// `canceled` when it saved less than the request's `min_gain` (no new media; an
-    /// estimate when it stopped before converting).
+    /// `canceled` when it saved less than the request's `min_gain` (no new media).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gain: Option<f32>,
 }

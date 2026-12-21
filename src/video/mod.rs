@@ -367,8 +367,8 @@ pub struct VideoConvertRequest {
     /// The least the converted file must save, in percent of the source's size (0 to
     /// 100): a conversion saving less ends `canceled`, keeping only the source (no new
     /// media), its last progress giving the percent it saved (`ConvertProgress::gain`).
-    /// Checked on the converted file, and before converting when the converter measures a
-    /// `vmaf` (estimated from its samples, without `denoise`).
+    /// Checked on the converted file (samples of a few seconds tell too little of a whole
+    /// file's size).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_gain: Option<f32>,
     /// Noise removed from the picture before encoding: a smaller file, smoother picture.

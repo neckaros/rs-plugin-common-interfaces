@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.77.0]
+
+- Add `VideoConvertRequest::min_gain` (JSON `minGain`): the least the converted file must save, in percent of the source's size. A conversion saving less ends `canceled` and keeps only the source (no new media). The converter checks the converted file. Left out of the JSON when not set.
+- Add `VideoConvertRequest::denoise` (JSON `denoise`) with `VideoDenoise` (`light`, `medium`, `strong`): noise removed from the picture before encoding, for a smaller file. With a `vmaf`, applied to the conversion only, after the `crf` is found without it. Left out of the JSON when not set.
+- Add `ConvertProgress::gain` (JSON `gain`): on the last progress, the percent of the source's size the conversion saved (negative when larger), with `completed`, or with `canceled` when it saved less than `min_gain`. Left out of the JSON when not set.
+- Breaking for struct literals of `VideoConvertRequest` and `ConvertProgress` without `..Default::default()`: add `min_gain: None, denoise: None` and `gain: None`.
+
 ## [0.76.0]
 
 - Add `ConvertProgress::measuring` (JSON `measuring`): true while the converter measures the quality to keep for a request's `vmaf`, before converting (`status` is then `processing` and `percent` how far the measure is, an estimate that never goes back, starting again from 0 for the conversion once `measuring` is false), so an app shows that step and its progress instead of a wait. Read as false when left out, and left out of the JSON when false. Breaking for a struct literal of `ConvertProgress` without `..Default::default()`: add `measuring: false`.

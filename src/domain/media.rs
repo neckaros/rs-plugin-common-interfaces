@@ -847,8 +847,12 @@ pub struct MediaQuery {
 
     pub before: Option<i64>,
     pub after: Option<i64>,
+    /// Medias with every one of these tags. A tag counts when it, or a tag under it, is on
+    /// the media itself or on a person the media is linked to (`Person::tags`).
     #[serde(default)]
     pub tags: Vec<String>,
+    /// The least confidence of a tag on the media itself (none on it counts as 100). A
+    /// person's tags have no confidence: they always count.
     #[serde(default)]
     pub tags_confidence: Option<u16>,
     #[serde(default)]

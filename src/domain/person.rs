@@ -143,6 +143,12 @@ pub struct Person {
     pub bio: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub otherids: Option<OtherIds>,
+
+    /// Ids of the library's tags put on this person. A media filter by one of them (or a
+    /// parent of it) also finds the medias this person is on (`MediaQuery::tags`); the
+    /// medias themselves never carry them. Left out when there are none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
 }
 
 impl ApplyRsIds for Person {
@@ -458,6 +464,9 @@ pub struct PersonForAdd {
     pub country: Option<String>,
     pub bio: Option<String>,
     pub otherids: Option<OtherIds>,
+
+    /// Ids of the library's tags to put on the person; an id the library lacks is ignored.
+    pub tags: Option<Vec<String>>,
 }
 
 /// Changes to a person (`PATCH /libraries/:id/people/:id`). Only the set fields change.
@@ -495,4 +504,10 @@ pub struct PersonForUpdate {
     pub otherids: Option<OtherIds>,
     pub add_otherids: Option<Vec<String>>,
     pub remove_otherids: Option<Vec<String>>,
+
+    /// Ids of the library's tags to put on the person ([`Person::tags`]); an id the
+    /// library lacks is ignored.
+    pub add_tags: Option<Vec<String>>,
+    /// Ids of the tags to take off the person, applied after `add_tags`.
+    pub remove_tags: Option<Vec<String>>,
 }

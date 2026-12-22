@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.78.0]
+
+- Add `Person::tags` (JSON `tags`): the ids of the library's tags put on a person, left out of the JSON when there are none, with `PersonForUpdate::add_tags` and `remove_tags` (JSON `addTags`, `removeTags`) to change them and `PersonForAdd::tags` to create a person with some. An id the library lacks is ignored.
+- `MediaQuery::tags` also finds the medias linked to a person who has the tag, or a tag under it (the Redseat server reads it so from this version). `MediaQuery::tags_confidence` applies only to the tags on the medias themselves.
+- Breaking for struct literals of `Person`, `PersonForAdd` and `PersonForUpdate` without `..Default::default()`: add `tags: None`, or `add_tags: None, remove_tags: None`.
+
 ## [0.77.0]
 
 - Add `VideoConvertRequest::min_gain` (JSON `minGain`): the least the converted file must save, in percent of the source's size. A conversion saving less ends `canceled` and keeps only the source (no new media). The converter checks the converted file. Left out of the JSON when not set.

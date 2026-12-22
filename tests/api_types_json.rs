@@ -364,6 +364,31 @@ fn person_for_update_json() {
 }
 
 #[test]
+fn person_tags_json() {
+    // None: left out, and a person from a server without them still reads.
+    let json = to_json(&Person::default());
+    assert!(json.get("tags").is_none());
+    assert_eq!(serde_json::from_value::<Person>(json).unwrap().tags, None);
+
+    let person = Person {
+        tags: Some(vec!["t1".into(), "t2".into()]),
+        ..Default::default()
+    };
+    let json = to_json(&person);
+    assert_eq!(json["tags"], json!(["t1", "t2"]));
+    assert_eq!(serde_json::from_value::<Person>(json).unwrap(), person);
+
+    let update: PersonForUpdate =
+        serde_json::from_value(json!({"addTags": ["t1"], "removeTags": ["t2"]})).unwrap();
+    assert_eq!(update.add_tags, Some(vec!["t1".to_string()]));
+    assert_eq!(update.remove_tags, Some(vec!["t2".to_string()]));
+
+    let add: PersonForAdd =
+        serde_json::from_value(json!({"name": "Alice", "tags": ["t1"]})).unwrap();
+    assert_eq!(add.tags, Some(vec!["t1".to_string()]));
+}
+
+#[test]
 fn serie_for_update_json() {
     let update = SerieForUpdate {
         name: Some("Dark".into()),

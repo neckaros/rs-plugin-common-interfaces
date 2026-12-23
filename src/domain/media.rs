@@ -818,6 +818,8 @@ pub enum RsSort {
     Rating,
     Name,
     Size,
+    /// How long a video or a sound lasts; medias without a duration count as the shortest.
+    Duration,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
@@ -855,6 +857,11 @@ pub struct MediaQuery {
     /// person's tags have no confidence: they always count.
     #[serde(default)]
     pub tags_confidence: Option<u16>,
+    /// Without the medias any of these tags would find in [`Self::tags`]: with it, or a
+    /// tag under it, on themselves (at [`Self::tags_confidence`] at least) or on a person
+    /// they are linked to.
+    #[serde(default)]
+    pub excluded_tags: Vec<String>,
     #[serde(default)]
     pub people: Vec<String>,
     #[serde(default)]
@@ -1010,3 +1017,22 @@ mod upload_tests {
 }
 
 // endregion: --- Upload, events and queries
+
+#[cfg(test)]
+mod query_tests {
+    use super::{MediaQuery, RsSort};
+
+    #[test]
+    fn a_query_leaves_tags_out_and_sorts_by_duration() {
+        let query: MediaQuery =
+            serde_json::from_str(r#"{"sort": "duration", "excludedTags": ["t1"]}"#).unwrap();
+        assert_eq!(query.sort, RsSort::Duration);
+        assert_eq!(query.excluded_tags, ["t1"]);
+        let json = serde_json::to_value(&query).unwrap();
+        assert_eq!(json["sort"], "duration");
+        assert_eq!(json["excludedTags"], serde_json::json!(["t1"]));
+        // An older app's query says nothing of them.
+        let query: MediaQuery = serde_json::from_str("{}").unwrap();
+        assert!(query.excluded_tags.is_empty());
+    }
+}

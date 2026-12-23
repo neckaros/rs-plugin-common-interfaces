@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.79.0]
+
+- Add `MediaQuery::excluded_tags` (JSON `excludedTags`): leaves out the medias any of these tags would find in `tags`: with it, or a tag under it, on themselves (at `tags_confidence` at least) or on a person they are linked to. A server without it ignores the field.
+- Add `RsSort::Duration` (`duration`): medias ordered by how long they last, those without a duration counting as the shortest. A server without it refuses the query.
+- Breaking for an exhaustive `match` on `RsSort`, and for struct literals of `MediaQuery` without `..Default::default()`: add `excluded_tags: vec![]`.
+
 ## [0.78.0]
 
 - Add `Person::tags` (JSON `tags`): the ids of the library's tags put on a person, left out of the JSON when there are none, with `PersonForUpdate::add_tags` and `remove_tags` (JSON `addTags`, `removeTags`) to change them and `PersonForAdd::tags` to create a person with some. An id the library lacks is ignored.

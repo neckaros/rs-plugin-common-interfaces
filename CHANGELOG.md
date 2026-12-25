@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.79.1]
+
+- Fix the ratings of movies, series and episodes (`imdbRating`, `traktRating`) written in JSON: rounded to the nearest two decimals instead of cut. 3.6 was written 3.59, and lost another 0.01 each time it was read and written again.
+
 ## [0.79.0]
 
 - Add `MediaQuery::excluded_tags` (JSON `excludedTags`): leaves out the medias any of these tags would find in `tags`: with it, or a tag under it, on themselves (at `tags_confidence` at least) or on a person they are linked to. A server without it ignores the field.

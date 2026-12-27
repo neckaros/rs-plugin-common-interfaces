@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.80.0]
+
+- Add `domain::server_tool`: `ServerTool` (`id`, `version`, `installed`, `updating`, `error`), a program the Redseat server downloads and runs, an entry of the answer of `GET /tools` (admins only) and the answer of `POST /tools/{id}/update`, which updates it in the background; `ServerToolId` (`ffmpeg`, `ytDlp`, `galleryDl`) and `ServerToolError` (`download`, `run`, `install`, `busy`), why an update failed. A value a newer server adds is read as `Unknown`.
+
 ## [0.79.1]
 
 - Fix the ratings of movies, series and episodes (`imdbRating`, `traktRating`) written in JSON: rounded to the nearest two decimals instead of cut. 3.6 was written 3.59, and lost another 0.01 each time it was read and written again.

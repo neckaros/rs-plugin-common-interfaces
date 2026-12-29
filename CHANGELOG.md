@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.81.0]
+
+- Add `domain::plugin::PagePlugin` (`id`, `name`, `domains`), a plugin of a library that reads the pages of some sites, an entry of the answer of `GET /libraries/{id}/plugins/pages`: an app showing a page of one of them offers to add it with the plugin.
+
 ## [0.80.0]
 
 - Add `domain::server_tool`: `ServerTool` (`id`, `version`, `installed`, `updating`, `error`), a program the Redseat server downloads and runs, an entry of the answer of `GET /tools` (admins only) and the answer of `POST /tools/{id}/update`, which updates it in the background; `ServerToolId` (`ffmpeg`, `ytDlp`, `galleryDl`) and `ServerToolError` (`download`, `run`, `install`, `busy`), why an update failed. A value a newer server adds is read as `Unknown`.

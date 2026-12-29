@@ -49,6 +49,22 @@ pub struct Plugin {
     pub sign_in: PluginSignIn,
 }
 
+/// A plugin of a library that reads the pages of some sites
+/// (`GET /libraries/:id/plugins/pages`): an app showing a page of one of them offers to
+/// add it with the plugin. The app looks for the page's site itself, so the server isn't
+/// told the pages the user opens.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PagePlugin {
+    pub id: String,
+    pub name: String,
+    /// Its sites, each a domain covering its subdomains (`a.example` covers
+    /// `www.a.example`), followed by a path when only the pages under it are read
+    /// (`a.example/novel`).
+    #[serde(default)]
+    pub domains: Vec<String>,
+}
+
 impl From<PluginInformation> for PluginForUpdate {
     fn from(infos: PluginInformation) -> Self {
         Self {

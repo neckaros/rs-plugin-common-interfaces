@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.82.0]
+
+- Add `ServerLibraryForRead::keyring` (JSON `keyring`), the keys of a library its clients encrypt, which only its passphrase opens, and `LibraryKeyringUpdate` to set it (`PUT /libraries/{id}/keyring`). `ServerLibrary` and `ServerLibraryForAdd` have it too, the last one for the backup of a library. Left out of the JSON when there is none.
+- Add `Media::record` and `Media::record_revision` (JSON `record`, `recordRevision`): in a library with a keyring, everything about a media that the server can't read, as one encrypted text, and the revision a change of it is based on. `MediaForUpdate` has both, with `id`, the id a client chooses for a media it sends to such a library. `MediaForAdd` has `record`.
+- Add `MediaFileReplacement`, the `info` of `PUT /libraries/{library}/medias/{id}/file`: replaces the file of a media, its thumbnail and its record at once.
+- Breaking for struct literals of these types without `..Default::default()`: add `keyring: None`, or `id: None, record: None, record_revision: None`.
+
 ## [0.81.0]
 
 - Add `domain::plugin::PagePlugin` (`id`, `name`, `domains`), a plugin of a library that reads the pages of some sites, an entry of the answer of `GET /libraries/{id}/plugins/pages`: an app showing a page of one of them offers to add it with the plugin.

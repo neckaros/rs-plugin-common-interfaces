@@ -233,6 +233,19 @@ pub struct Media {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub face_recognition_error: Option<String>,
+
+    /// Everything about the media that the server can't read, in a library with a keyring
+    /// (`ServerLibraryForRead::keyring`): an encrypted JSON object with the names of this
+    /// type (`name`, `mimetype`, `lat`...), and `sha256` for the hash of the plain file
+    /// (`redseat_crypto::v2::decrypt_record`). Its file is then an object of the second
+    /// version of the format, `size` its stored size and `md5` its keyed hash; `name` and
+    /// `mimetype` say nothing. None: the file and the texts are of the first version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<String>,
+    /// One more at each change of `record`: what a change is based on
+    /// ([`MediaForUpdate::record_revision`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_revision: Option<u64>,
 }
 
 impl Media {
@@ -363,6 +376,21 @@ pub struct FaceBBox {
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaForUpdate {
+    /// Of a file sent to a library with a keyring: the id of the new media, chosen at
+    /// random by the client as its file is encrypted for it. `409` when it is taken.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// As [`Media::record`]. In a library with a keyring it holds all that isn't said in
+    /// clear: of the fields here, only the dates, type, dimensions, duration and the
+    /// relations by id are accepted beside it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub record: Option<String>,
+    /// To change the record of a media: the [`Media::record_revision`] the change is based
+    /// on. `409` when another device changed it first: read the media again, and apply the
+    /// change to its new record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub record_revision: Option<u64>,
+
     pub name: Option<String>,
     pub description: Option<String>,
     pub mimetype: Option<String>,
@@ -472,6 +500,12 @@ impl MediaForUpdate {
         }
 
         // ----- Scalar / metadata fields (overwrite-if-some) -----
+        overwrite_if_some(&mut self.id, &mut patch.id);
+        // A record goes with the revision it is based on.
+        if patch.record.is_some() {
+            self.record = patch.record.take();
+            self.record_revision = patch.record_revision.take();
+        }
         overwrite_if_some(&mut self.name, &mut patch.name);
         overwrite_if_some(&mut self.description, &mut patch.description);
         overwrite_if_some(&mut self.mimetype, &mut patch.mimetype);
@@ -703,7 +737,34 @@ pub struct MediaForAdd {
     pub original_hash: Option<String>,
     pub original_id: Option<String>,
 
+    /// As [`Media::record`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<String>,
+
     pub created: Option<i64>,
+}
+
+/// Replaces the file of a media and everything known about it at once, in a library with a
+/// keyring: `PUT /libraries/{library}/medias/{id}/file`, a form with this JSON as `info`,
+/// then the thumbnail as `thumb` if there is one, then the file as `file`, both encrypted
+/// with the current key of the library. This is how a media of the first version of the
+/// encryption gets into the second, or one of an older key into the current one.
+///
+/// What the server had in clear about the media goes, but for its dates, type, dimensions,
+/// duration and relations. Answers the media.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaFileReplacement {
+    /// [`Media::modified`] as the client read it. `409` when the media has changed since:
+    /// nothing is replaced, read it again.
+    pub modified: i64,
+    /// As [`Media::record`].
+    pub record: String,
+    /// The keyed hash of the plain file (`redseat_crypto::v2::keyed_hash`).
+    pub md5: String,
+    /// The keyed hash of the file it was made from, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original_hash: Option<String>,
 }
 
 impl From<Media> for MediaForAdd {

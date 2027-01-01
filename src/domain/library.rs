@@ -18,6 +18,9 @@ pub struct ServerLibrary {
     pub credentials: Option<String>,
     pub plugin: Option<String>,
     pub password: Option<String>,
+    /// As [`ServerLibraryForRead::keyring`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyring: Option<String>,
 
     #[serde(default)]
     pub hidden: bool,
@@ -303,6 +306,11 @@ pub struct ServerLibraryForAdd {
     pub plugin: Option<String>,
     /// Protects the files the server stores for the library.
     pub password: Option<String>,
+    /// Only in the backup of a library that has one ([`ServerLibraryForRead::keyring`]),
+    /// for its restoration. Refused in a new library: its keyring names it, so it is set
+    /// once the library has its id ([`LibraryKeyringUpdate`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyring: Option<String>,
 }
 
 /// A change to a library (`PATCH /libraries/{id}`): what is left out is kept.
@@ -342,6 +350,17 @@ where
 #[serde(rename_all = "camelCase")]
 pub struct LibraryEncryptionRequest {
     pub password: String,
+}
+
+/// Sets the keyring of a library its clients encrypt (`PUT /libraries/{id}/keyring`, by an
+/// admin of the library): the first one, or one that follows the one the server has (its
+/// revision plus one). Answers the library. `409` when another device changed it first:
+/// read the library again, and make the change on its new keyring.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryKeyringUpdate {
+    /// As [`ServerLibraryForRead::keyring`].
+    pub keyring: String,
 }
 
 /// Where the password protection of a library stands (`/libraries/{id}/encryption`).
@@ -578,6 +597,13 @@ pub struct ServerLibraryForRead {
     #[serde(rename = "passwordProtected")]
     pub password_protected: bool,
 
+    /// The keys of a library its clients encrypt (`crypt`), which only its passphrase opens:
+    /// the bytes of a `redseat_crypto::v2::Keyring`, in base64url without padding. A library
+    /// that has one takes only files, thumbnails and medias' records encrypted in the second
+    /// version of the format, with its current key; what it had before stays readable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyring: Option<String>,
+
     #[serde(default)]
     pub hidden: bool,
 
@@ -612,6 +638,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             settings: Some(lib.settings),
             roles: None,
             password_protected: lib.password.is_some(),
+            keyring: lib.keyring,
             hidden: lib.hidden,
             sign_in: vec![],
         }

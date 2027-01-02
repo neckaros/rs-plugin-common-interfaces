@@ -164,6 +164,9 @@ pub struct ServerLibrarySettings {
     /// pause survives a restart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub embeddings_paused: Option<bool>,
+    /// [`ServerLibraryForRead::database_restored`]. Written by the server only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub database_restored: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub map_progress: Option<Vec<UserMapping>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -184,6 +187,7 @@ impl ServerLibrarySettings {
         patch_setting(&mut self.preduction_model, patch.preduction_model);
         patch_setting(&mut self.embeddings, patch.embeddings);
         patch_setting(&mut self.embeddings_paused, patch.embeddings_paused);
+        patch_setting(&mut self.database_restored, patch.database_restored);
         patch_setting(&mut self.map_progress, patch.map_progress);
         patch_setting(&mut self.data_path, patch.data_path);
         patch_setting(&mut self.epg_url, patch.epg_url);
@@ -220,6 +224,14 @@ pub struct ServerLibrarySettingsPatch {
         deserialize_with = "ignore_server_owned_setting"
     )]
     pub embeddings_paused: Option<Option<bool>>,
+    /// Owned by the server, as [`Self::embeddings_paused`].
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "double_option::serialize",
+        deserialize_with = "ignore_server_owned_setting"
+    )]
+    pub database_restored: Option<Option<i64>>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "double_option")]
     pub map_progress: Option<Option<Vec<UserMapping>>>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "double_option")]
@@ -420,6 +432,7 @@ mod tests {
             preduction_model: Some("model".to_string()),
             embeddings: Some(true),
             embeddings_paused: Some(true),
+            database_restored: Some(1),
             map_progress: Some(vec![UserMapping {
                 from: "user-a".to_string(),
                 to: "user-b".to_string(),
@@ -447,12 +460,14 @@ mod tests {
     #[test]
     fn every_setting_can_be_patched() {
         // A client may send back the settings it read: all of them are accepted,
-        // and all but the one the server owns are applied.
+        // and all but those the server owns are applied.
         let full = serde_json::to_value(full_settings()).unwrap();
         let mut settings = ServerLibrarySettings::default();
         settings.apply(patch(full.clone()));
         let mut expected = full.clone();
-        expected.as_object_mut().unwrap().remove("embeddingsPaused");
+        for owned in ["embeddingsPaused", "databaseRestored"] {
+            expected.as_object_mut().unwrap().remove(owned);
+        }
         assert_eq!(serde_json::to_value(&settings).unwrap(), expected);
 
         let mut cleared = full.clone();
@@ -463,7 +478,7 @@ mod tests {
         settings.apply(patch(cleared));
         assert_eq!(
             serde_json::to_value(&settings).unwrap(),
-            json!({ "embeddingsPaused": true })
+            json!({ "embeddingsPaused": true, "databaseRestored": 1 })
         );
     }
 
@@ -517,6 +532,23 @@ mod tests {
     }
 
     #[test]
+    fn settings_patch_from_a_client_cannot_change_when_the_database_was_restored() {
+        for sent in [json!(5), Value::Null] {
+            let from_client = patch(json!({ "databaseRestored": sent }));
+            assert_eq!(from_client.database_restored, None);
+        }
+        let mut settings = ServerLibrarySettings::default();
+        settings.apply(ServerLibrarySettingsPatch {
+            database_restored: Some(Some(5)),
+            ..Default::default()
+        });
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap(),
+            json!({ "databaseRestored": 5 })
+        );
+    }
+
+    #[test]
     fn settings_patch_checks_only_the_values_it_sets() {
         for refused in [
             json!({ "faceThreshold": 0 }),
@@ -556,6 +588,20 @@ mod tests {
 
         let visible = ServerLibraryForRead::from(ServerLibrary::default());
         assert!(!visible.hidden);
+    }
+
+    #[test]
+    fn library_for_read_tells_when_its_database_was_restored() {
+        let mut library = ServerLibrary::default();
+        let read = serde_json::to_value(ServerLibraryForRead::from(library.clone())).unwrap();
+        assert!(read.get("databaseRestored").is_none());
+
+        library.settings.database_restored = Some(5);
+        // Also to who doesn't see the settings.
+        let mut read = ServerLibraryForRead::with_roles(library, &[LibraryRole::Read]);
+        read.settings = None;
+        let read = serde_json::to_value(read).unwrap();
+        assert_eq!(read["databaseRestored"], 5);
     }
 
     #[test]
@@ -616,6 +662,15 @@ pub struct ServerLibraryForRead {
     /// files left to bring back (`POST /libraries/{id}/restore`).
     #[serde(default, rename = "toRestore", skip_serializing_if = "std::ops::Not::not")]
     pub to_restore: bool,
+
+    /// When the library got its database back from a backup (Unix milliseconds): what was
+    /// read from it before may be newer than what it has now, so a copy reads it all again.
+    #[serde(
+        default,
+        rename = "databaseRestored",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub database_restored: Option<i64>,
 }
 
 /// A plugin of a library whose credential a plugin refused: it is not used until
@@ -640,6 +695,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             root: lib.root,
             kind: lib.kind,
             crypt: lib.crypt,
+            database_restored: lib.settings.database_restored,
             settings: Some(lib.settings),
             roles: None,
             password_protected: lib.password.is_some(),

@@ -1048,6 +1048,7 @@ fn backup_request_json() {
         filter: None,
         last: None,
         password: None,
+        encrypt: false,
         max_versions: 2,
         max_database_versions: 3,
     };
@@ -1074,6 +1075,51 @@ fn backup_request_json() {
     assert_eq!(read.schedule, Some(None));
     let read: BackupForUpdate = serde_json::from_value(json!({"name": "Cloud"})).unwrap();
     assert_eq!(read.schedule, None);
+    assert!(!read.encrypt);
+    let encrypt = BackupForUpdate {
+        encrypt: true,
+        ..Default::default()
+    };
+    assert_eq!(to_json(&encrypt), json!({"encrypt": true}));
+}
+
+/// Written in the files of backups: this JSON is read years later.
+#[test]
+fn backup_file_infos_json() {
+    use rs_plugin_common_interfaces::domain::backup::{BackupFileInfos, BackupFileKind};
+    use rs_plugin_common_interfaces::domain::media::Media;
+    let infos = BackupFileInfos {
+        kind: BackupFileKind::Media,
+        backup: "b".into(),
+        library: Some("lib".into()),
+        file: "m".into(),
+        sourcehash: "version:hash:f".into(),
+        modified: 1,
+        added: 2,
+        size: Some(3),
+        media: Some(Media {
+            id: "m".into(),
+            ..Default::default()
+        }),
+    };
+    let json = to_json(&infos);
+    assert_eq!(json["type"], "media");
+    assert_eq!(json["media"]["id"], "m");
+    assert_eq!(
+        serde_json::from_value::<BackupFileInfos>(json).unwrap(),
+        infos
+    );
+    for (name, kind) in [
+        ("library", BackupFileKind::Library),
+        ("database", BackupFileKind::Database),
+        ("config", BackupFileKind::Config),
+    ] {
+        let json = json!({"type": name, "backup": "b", "file": "db", "sourcehash": "h",
+            "modified": 1, "added": 2});
+        let read: BackupFileInfos = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(read.kind, kind);
+        assert_eq!(to_json(&read), json);
+    }
 }
 
 #[test]

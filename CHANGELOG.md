@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0]
+
+- Add `BackupForAdd::encrypt` and `BackupForUpdate::encrypt` (JSON `encrypt`): encrypts the backup of a library with a password the server makes. Left out of the JSON when false.
+- Add `BackupFile::key` (JSON `key`), the id of the key of a file encrypted in the second version of the format. Left out of the JSON when there is none.
+- Add `BackupFileInfos` and `BackupFileKind`, what an encrypted file of a backup says it is before the file itself: a media, the package of a library, the database or the configuration of the server.
+- Breaking for struct literals of these types without `..Default::default()`: add `encrypt: false`, or `key: None`.
+
 ## [0.82.0]
 
 - Add `ServerLibraryForRead::keyring` (JSON `keyring`), the keys of a library its clients encrypt, which only its passphrase opens, and `LibraryKeyringUpdate` to set it (`PUT /libraries/{id}/keyring`). `ServerLibrary` and `ServerLibraryForAdd` have it too, the last one for the backup of a library. Left out of the JSON when there is none.

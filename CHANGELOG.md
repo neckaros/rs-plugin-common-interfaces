@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.84.0]
+
+- Add `BackupRestoreRequest` (`source`, `plugin`, `credentials`, `path`, `password`, `copy`), the body of `POST /backups/restore`: restores a server, or adds a library, from the place of a backup and its password.
+- Add `RestoreStatus`, with `RestorePhase` and `RestoreFailure`: a restore, an entry of the answer of `GET /backups/restore` and the event `restores`.
+- Add `ServerLibraryForRead::to_restore` (JSON `toRestore`): the library comes from a backup and isn't whole yet. Left out of the JSON when false.
+- Breaking for struct literals of `ServerLibraryForRead` without `..Default::default()`: add `to_restore: false`.
+
 ## [0.83.0]
 
 - Add `BackupForAdd::encrypt` and `BackupForUpdate::encrypt` (JSON `encrypt`): encrypts the backup of a library with a password the server makes. Left out of the JSON when false.

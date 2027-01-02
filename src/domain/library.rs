@@ -164,6 +164,11 @@ pub struct ServerLibrarySettings {
     /// pause survives a restart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub embeddings_paused: Option<bool>,
+    /// When the library got its database back from a backup (Unix milliseconds): what was
+    /// read from it before may be newer than what it has now, so a copy reads it all again.
+    /// Written by the server only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub database_restored: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub map_progress: Option<Vec<UserMapping>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -184,6 +189,7 @@ impl ServerLibrarySettings {
         patch_setting(&mut self.preduction_model, patch.preduction_model);
         patch_setting(&mut self.embeddings, patch.embeddings);
         patch_setting(&mut self.embeddings_paused, patch.embeddings_paused);
+        patch_setting(&mut self.database_restored, patch.database_restored);
         patch_setting(&mut self.map_progress, patch.map_progress);
         patch_setting(&mut self.data_path, patch.data_path);
         patch_setting(&mut self.epg_url, patch.epg_url);
@@ -220,6 +226,14 @@ pub struct ServerLibrarySettingsPatch {
         deserialize_with = "ignore_server_owned_setting"
     )]
     pub embeddings_paused: Option<Option<bool>>,
+    /// Owned by the server, as [`Self::embeddings_paused`].
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "double_option::serialize",
+        deserialize_with = "ignore_server_owned_setting"
+    )]
+    pub database_restored: Option<Option<i64>>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "double_option")]
     pub map_progress: Option<Option<Vec<UserMapping>>>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "double_option")]
@@ -420,6 +434,7 @@ mod tests {
             preduction_model: Some("model".to_string()),
             embeddings: Some(true),
             embeddings_paused: Some(true),
+            database_restored: Some(1),
             map_progress: Some(vec![UserMapping {
                 from: "user-a".to_string(),
                 to: "user-b".to_string(),
@@ -447,12 +462,14 @@ mod tests {
     #[test]
     fn every_setting_can_be_patched() {
         // A client may send back the settings it read: all of them are accepted,
-        // and all but the one the server owns are applied.
+        // and all but those the server owns are applied.
         let full = serde_json::to_value(full_settings()).unwrap();
         let mut settings = ServerLibrarySettings::default();
         settings.apply(patch(full.clone()));
         let mut expected = full.clone();
-        expected.as_object_mut().unwrap().remove("embeddingsPaused");
+        for owned in ["embeddingsPaused", "databaseRestored"] {
+            expected.as_object_mut().unwrap().remove(owned);
+        }
         assert_eq!(serde_json::to_value(&settings).unwrap(), expected);
 
         let mut cleared = full.clone();
@@ -463,7 +480,7 @@ mod tests {
         settings.apply(patch(cleared));
         assert_eq!(
             serde_json::to_value(&settings).unwrap(),
-            json!({ "embeddingsPaused": true })
+            json!({ "embeddingsPaused": true, "databaseRestored": 1 })
         );
     }
 
@@ -514,6 +531,23 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(settings.embeddings_paused, None);
+    }
+
+    #[test]
+    fn settings_patch_from_a_client_cannot_change_when_the_database_was_restored() {
+        for sent in [json!(5), Value::Null] {
+            let from_client = patch(json!({ "databaseRestored": sent }));
+            assert_eq!(from_client.database_restored, None);
+        }
+        let mut settings = ServerLibrarySettings::default();
+        settings.apply(ServerLibrarySettingsPatch {
+            database_restored: Some(Some(5)),
+            ..Default::default()
+        });
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap(),
+            json!({ "databaseRestored": 5 })
+        );
     }
 
     #[test]

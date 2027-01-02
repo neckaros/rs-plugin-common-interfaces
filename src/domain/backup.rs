@@ -13,10 +13,53 @@ pub struct BackupFile {
     pub size: u64,
     pub modified: i64,
     pub added: i64,
+    /// Only of a file encrypted in the first version of the format.
     pub iv: Option<String>,
+    /// The id of the key it is encrypted with, in the second version of the format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     pub thumb_size: Option<u64>,
     pub info_size: Option<u64>,
     pub error: Option<String>,
+}
+
+/// What a file of a backup is.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum BackupFileKind {
+    /// A media of a library, as the library stores it.
+    Media,
+    /// The package that restores a library: its settings and its database.
+    Library,
+    /// The database of the server.
+    Database,
+    /// The configuration of the server.
+    Config,
+}
+
+/// What a file of a backup says it is, in JSON, before the file itself when the backup is
+/// encrypted: enough to list the files of a backup again without the server that made it.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupFileInfos {
+    #[serde(rename = "type")]
+    pub kind: BackupFileKind,
+    /// The backup it was made for.
+    pub backup: String,
+    /// None for the files of the server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    /// As [`BackupFile::file`]: the id of the media, `db` or `config`.
+    pub file: String,
+    pub sourcehash: String,
+    pub modified: i64,
+    pub added: i64,
+    /// The size of the file, when it was known before it was sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    /// What the library knew of the media, for [`BackupFileKind::Media`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<crate::domain::media::Media>,
 }
 
 // region:    --- Backups
@@ -67,6 +110,11 @@ pub struct BackupForAdd {
     /// Encrypts the backup's files with this password.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password: Option<String>,
+    /// Encrypts the files of a library with a password the server makes, when none is given:
+    /// the answer has it. Refused for a server backup, whose password has to be kept out of
+    /// the server.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub encrypt: bool,
     /// Versions kept of each media file. 1 when absent.
     #[serde(default = "default_backup_max_versions")]
     pub max_versions: u32,
@@ -102,6 +150,10 @@ pub struct BackupForUpdate {
     pub last: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password: Option<String>,
+    /// As [`BackupForAdd::encrypt`]. A backup that has a password keeps it, and `false`
+    /// changes nothing: an encrypted backup stays so.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub encrypt: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]

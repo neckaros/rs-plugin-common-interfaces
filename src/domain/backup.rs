@@ -373,4 +373,126 @@ pub struct BackupMessage {
     pub backup: BackupWithStatus,
 }
 
+// region:    --- Restore
+
+/// The place of a backup to restore on a server that doesn't have it (`POST
+/// /backups/restore`), and its password.
+///
+/// The backup of a server is restored on one without any library: it gets its database, and
+/// its libraries are then restored one by one (`POST /libraries/{id}/restore`). The backup of
+/// a library adds that library and the backup itself, to be restored the same way.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupRestoreRequest {
+    /// As [`BackupForAdd::source`].
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credentials: Option<String>,
+    pub path: String,
+    pub password: String,
+    /// The server saved still runs: the restored one keeps its own registration, and its
+    /// backups have no schedule. Only for the backup of a server.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub copy: bool,
+}
+
+/// What a restore is doing.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum RestorePhase {
+    /// Reading what the files of the backup are.
+    #[default]
+    Listing,
+    /// Getting a database: the server's or a library's.
+    Database,
+    /// Getting the files of a library.
+    Files,
+    /// A server restored its database and starts again.
+    Restarting,
+    Done,
+    /// It was asked to stop. Asked for again, it goes on where it was.
+    Stopped,
+    /// It stopped before its end, `error` says why. Asked for again, it goes on where it was.
+    Failed,
+}
+
+impl RestorePhase {
+    /// Whether the restore is at work.
+    pub fn is_running(self) -> bool {
+        !matches!(self, Self::Done | Self::Stopped | Self::Failed)
+    }
+}
+
+/// Why a restore failed, for an app to say it.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RestoreFailure {
+    /// The place has files of encrypted backups, which the password doesn't open.
+    WrongPassword,
+    /// The place has no file a restore can use.
+    NothingFound,
+    /// The server saved had a newer version than this one.
+    NewerServer,
+    /// The server has libraries already, or the one of the backup.
+    AlreadyThere,
+    /// Some files couldn't be read or written.
+    Files,
+    Other,
+}
+
+/// A restore (`GET /backups/restore`, event `restores`).
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreStatus {
+    /// The library restored; none for a backup given by its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library: Option<String>,
+    pub phase: RestorePhase,
+    /// Files read, or medias looked at, in this phase.
+    pub current: u64,
+    pub total: u64,
+    /// Files written to the library. Those still there are left as they are.
+    pub restored: u64,
+    /// Medias whose file is neither in the library nor in its backups.
+    pub missing: u64,
+    /// Files that couldn't be read or written: tried again by the next restore.
+    pub failed: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure: Option<RestoreFailure>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+// endregion: --- Restore
+
 // endregion: --- Backups
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_restore_says_only_what_it_has() {
+        let request: BackupRestoreRequest = serde_json::from_str(
+            r#"{"source":"PathProvider","path":"/backups/server","password":"kept"}"#,
+        )
+        .unwrap();
+        assert!(!request.copy);
+
+        let status = RestoreStatus {
+            phase: RestorePhase::Failed,
+            failure: Some(RestoreFailure::WrongPassword),
+            ..Default::default()
+        };
+        assert!(!status.phase.is_running());
+        assert_eq!(
+            serde_json::to_value(&status).unwrap(),
+            serde_json::json!({
+                "phase": "failed", "current": 0, "total": 0, "restored": 0, "missing": 0,
+                "failed": 0, "failure": "wrongPassword"
+            })
+        );
+    }
+}

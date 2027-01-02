@@ -611,6 +611,11 @@ pub struct ServerLibraryForRead {
     /// again before they are used. Empty when none.
     #[serde(default, rename = "signIn", skip_serializing_if = "Vec::is_empty")]
     pub sign_in: Vec<LibrarySignIn>,
+
+    /// The library comes from a backup and isn't whole yet: without its database, or with
+    /// files left to bring back (`POST /libraries/{id}/restore`).
+    #[serde(default, rename = "toRestore", skip_serializing_if = "std::ops::Not::not")]
+    pub to_restore: bool,
 }
 
 /// A plugin of a library whose credential a plugin refused: it is not used until
@@ -641,6 +646,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             keyring: lib.keyring,
             hidden: lib.hidden,
             sign_in: vec![],
+            to_restore: false,
         }
     }
 }

@@ -2,7 +2,7 @@
 
 ## [0.85.0]
 
-- Add `ServerLibrarySettings::database_restored` (JSON `databaseRestored`): when the library got its database back from a backup. An app that keeps a copy of the library reads it all again. Written by the server only: `ServerLibrarySettingsPatch` reads and drops what a client sends.
+- Add `ServerLibraryForRead::database_restored` (JSON `databaseRestored`): when the library got its database back from a backup. An app that keeps a copy of the library reads it all again. Left out of the JSON when it never did. Kept in `ServerLibrarySettings::database_restored`, which not every user sees, and written by the server only: `ServerLibrarySettingsPatch` reads and drops what a client sends.
 - Breaking for struct literals of these types without `..Default::default()`: add `database_restored: None`.
 
 ## [0.84.0]

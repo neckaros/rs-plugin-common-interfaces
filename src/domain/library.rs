@@ -164,9 +164,7 @@ pub struct ServerLibrarySettings {
     /// pause survives a restart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub embeddings_paused: Option<bool>,
-    /// When the library got its database back from a backup (Unix milliseconds): what was
-    /// read from it before may be newer than what it has now, so a copy reads it all again.
-    /// Written by the server only.
+    /// [`ServerLibraryForRead::database_restored`]. Written by the server only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub database_restored: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -593,6 +591,20 @@ mod tests {
     }
 
     #[test]
+    fn library_for_read_tells_when_its_database_was_restored() {
+        let mut library = ServerLibrary::default();
+        let read = serde_json::to_value(ServerLibraryForRead::from(library.clone())).unwrap();
+        assert!(read.get("databaseRestored").is_none());
+
+        library.settings.database_restored = Some(5);
+        // Also to who doesn't see the settings.
+        let mut read = ServerLibraryForRead::with_roles(library, &[LibraryRole::Read]);
+        read.settings = None;
+        let read = serde_json::to_value(read).unwrap();
+        assert_eq!(read["databaseRestored"], 5);
+    }
+
+    #[test]
     fn library_type_books_serde_roundtrip() {
         let parsed: LibraryType = serde_json::from_str("\"books\"").unwrap();
         assert_eq!(parsed, LibraryType::Books);
@@ -650,6 +662,15 @@ pub struct ServerLibraryForRead {
     /// files left to bring back (`POST /libraries/{id}/restore`).
     #[serde(default, rename = "toRestore", skip_serializing_if = "std::ops::Not::not")]
     pub to_restore: bool,
+
+    /// When the library got its database back from a backup (Unix milliseconds): what was
+    /// read from it before may be newer than what it has now, so a copy reads it all again.
+    #[serde(
+        default,
+        rename = "databaseRestored",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub database_restored: Option<i64>,
 }
 
 /// A plugin of a library whose credential a plugin refused: it is not used until
@@ -674,6 +695,7 @@ impl From<ServerLibrary> for ServerLibraryForRead {
             root: lib.root,
             kind: lib.kind,
             crypt: lib.crypt,
+            database_restored: lib.settings.database_restored,
             settings: Some(lib.settings),
             roles: None,
             password_protected: lib.password.is_some(),
